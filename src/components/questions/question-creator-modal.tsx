@@ -5,66 +5,7 @@ import { useMemo, useState } from "react";
 import { MarkdownRenderer } from "@/components/markdown/markdown-renderer";
 import { useCreateQuestion } from "@/hooks/use-questions";
 import { parseQuestionMarkdown } from "@/lib/questions";
-
-const QUESTION_MD_TEMPLATES = {
-  choice: `---
-type: single_choice
-subject: 高等数学
-source: 强化自拟
-year: 2025
-difficulty: medium
-tags:
-  - 极限
-  - 泰勒公式
-options:
-  - key: A
-    text: "$0$"
-  - key: B
-    text: "$1$"
-  - key: C
-    text: "$\\\\frac{1}{2}$"
-  - key: D
-    text: "$e$"
-answer: C
----
-
-求 $\\lim_{x \\to 0} \\frac{1 - \\cos x}{x^2}$ 的值。
-
-<!-- solution: 解法一：等价无穷小 / 泰勒展开 -->
-
-因为 $1 - \\cos x \\sim \\frac{1}{2}x^2$，所以极限为 $\\frac{1}{2}$。
-
-<!-- pitfalls -->
-
-- 注意符号与系数 $\\frac{1}{2}$。
-`,
-  proof: `---
-type: proof
-subject: 高等数学
-source: 清北压轴训练
-year: 2025
-difficulty: hard
-tags:
-  - 中值定理
-  - 微分方程
-rubric:
-  - step: "正确构造辅助函数"
-    score: 5
-  - step: "严格验证端点与导数条件"
-    score: 5
----
-
-在此编写题目题干，支持 $\\begin{aligned} ... \\end{aligned}$ 与 Mermaid 图表。
-
-<!-- solution: 解法一：通法 -->
-
-在此编写完整推导步骤。
-
-<!-- pitfalls -->
-
-- 易错点与边界说明。
-`,
-};
+import { QUESTION_MD_TEMPLATES } from "@/mocks";
 
 interface QuestionCreatorModalProps {
   open: boolean;

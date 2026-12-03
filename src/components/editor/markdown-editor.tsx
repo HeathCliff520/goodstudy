@@ -37,10 +37,11 @@ import {
   serializeMarkdownDocument,
 } from "@/lib/markdown";
 import { getHeadingContextAtCursor } from "@/lib/markdown-normalizer";
+import { STEM_TEMPLATES } from "@/mocks";
 import { useAiStore } from "@/stores/ai-store";
 import { type EditorViewMode, useEditorStore } from "@/stores/editor-store";
 import { FrontmatterPanel } from "./frontmatter-panel";
-import { type EditorSnippet, STEM_SNIPPETS, STEM_TEMPLATES } from "./latex-snippets";
+import { type EditorSnippet, STEM_SNIPPETS } from "./latex-snippets";
 
 const DIFFICULTY_LABELS: Record<string, string> = {
   easy: "基础",

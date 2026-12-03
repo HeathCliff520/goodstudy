@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { STEM_TEMPLATES } from "@/components/editor/latex-snippets";
+import { STEM_TEMPLATES } from "@/mocks";
 import { parseMarkdownDocument } from "@/lib/markdown";
 import {
   getHeadingContextAtCursor,
