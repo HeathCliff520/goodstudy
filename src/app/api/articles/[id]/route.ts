@@ -1,7 +1,7 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/db";
-import { articles, courses } from "@/db/schema";
+import { articles, courses, questions } from "@/db/schema";
 import { extractMarkdownSummary } from "@/lib/content-helpers";
 import {
   type DocumentMetadata,
@@ -75,10 +75,29 @@ export async function GET(_request: NextRequest, context: RouteContext) {
 
     const rawContent = serializeMarkdownDocument(meta, row.contentMd);
 
+    const relatedQuestions = await db
+      .select({
+        id: questions.id,
+        questionType: questions.questionType,
+        subject: questions.subject,
+        difficulty: questions.difficulty,
+        stemMd: questions.stemMd,
+      })
+      .from(questions)
+      .where(sql`${row.slug} = any(${questions.relatedArticleSlugs})`)
+      .limit(10);
+
     return NextResponse.json({
       article: {
         ...row,
         rawContent,
+        relatedQuestions: relatedQuestions.map((q) => ({
+          id: q.id,
+          questionType: q.questionType,
+          subject: q.subject,
+          difficulty: q.difficulty,
+          stemPreview: extractMarkdownSummary(q.stemMd, 90),
+        })),
       },
     });
   } catch (error) {

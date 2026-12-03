@@ -16,6 +16,8 @@ import {
   X,
   XCircle,
 } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useSeedStarterData } from "@/hooks/use-knowledge-base";
 import {
@@ -51,15 +53,26 @@ function formatDuration(totalSeconds: number): string {
   return [h, m, s].map((v) => String(v).padStart(2, "0")).join(":");
 }
 
-export function QuestionsWorkspace() {
-  const [mode, setMode] = useState<QuestionMode>("all");
+interface QuestionsWorkspaceProps {
+  initialMode?: QuestionMode;
+  initialQuestionId?: number | null;
+  initialSubject?: string;
+}
+
+export function QuestionsWorkspace({
+  initialMode = "all",
+  initialQuestionId = null,
+  initialSubject = "",
+}: QuestionsWorkspaceProps) {
+  const router = useRouter();
+  const mode = initialMode;
   const [searchInput, setSearchInput] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
-  const [subject, setSubject] = useState("");
+  const [subject, setSubject] = useState(initialSubject);
   const [questionType, setQuestionType] = useState("");
   const [difficulty, setDifficulty] = useState("");
   const [mistakeReason, setMistakeReason] = useState("");
-  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [selectedId, setSelectedId] = useState<number | null>(initialQuestionId);
   const [creatorOpen, setCreatorOpen] = useState(false);
 
   const [mockMinutes, setMockMinutes] = useState(180);
@@ -81,6 +94,12 @@ export function QuestionsWorkspace() {
 
   const statsQuery = useQuestionStats();
   const seedStarter = useSeedStarterData();
+
+  useEffect(() => {
+    if (initialQuestionId) {
+      setSelectedId(initialQuestionId);
+    }
+  }, [initialQuestionId]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -116,16 +135,16 @@ export function QuestionsWorkspace() {
 
   const activeItems = mockActive ? mockQuestions : regularItems;
 
-  // Auto-select first item if current selection is absent
+  // Auto-select first item only when nothing is selected (preserves ?id= deep-links)
   useEffect(() => {
     if (activeItems.length === 0) {
-      setSelectedId(null);
+      if (!initialQuestionId) setSelectedId(null);
       return;
     }
-    if (!selectedId || !activeItems.some((item) => item.id === selectedId)) {
+    if (!selectedId) {
       setSelectedId(activeItems[0].id);
     }
-  }, [activeItems, selectedId]);
+  }, [activeItems, selectedId, initialQuestionId]);
 
   const currentIndex = useMemo(
     () => activeItems.findIndex((item) => item.id === selectedId),
@@ -155,15 +174,16 @@ export function QuestionsWorkspace() {
 
   const tabs: Array<{
     id: QuestionMode;
+    href: string;
     label: string;
     count?: number;
     icon: typeof Layers;
   }> = [
-    { id: "all", label: "题库刷题", count: statsQuery.data?.total, icon: Layers },
-    { id: "due", label: "今日待复习", count: statsQuery.data?.due, icon: RotateCcw },
-    { id: "mistakes", label: "错题本", count: statsQuery.data?.mistakes, icon: AlertTriangle },
-    { id: "bookmarked", label: "收藏夹", count: statsQuery.data?.bookmarked, icon: Bookmark },
-    { id: "mock", label: "限时模考", icon: Clock },
+    { id: "all", href: "/questions", label: "题库刷题", count: statsQuery.data?.total, icon: Layers },
+    { id: "due", href: "/questions/due", label: "今日待复习", count: statsQuery.data?.due, icon: RotateCcw },
+    { id: "mistakes", href: "/questions/mistakes", label: "错题本", count: statsQuery.data?.mistakes, icon: AlertTriangle },
+    { id: "bookmarked", href: "/questions/bookmarked", label: "收藏夹", count: statsQuery.data?.bookmarked, icon: Bookmark },
+    { id: "mock", href: "/questions/mock", label: "限时模考", icon: Clock },
   ];
 
   const mockCorrectCount = Object.values(submittedOutcomes).filter(Boolean).length;
@@ -178,17 +198,17 @@ export function QuestionsWorkspace() {
             const Icon = tab.icon;
             const active = (mockActive ? "mock" : mode) === tab.id;
             return (
-              <button
+              <Link
                 key={tab.id}
-                type="button"
-                onClick={() => {
+                href={tab.href}
+                onClick={(e) => {
                   if (mockActive && tab.id !== "mock") {
                     if (!window.confirm("当前正在限时模考中，确定退出模考并切换模式？")) {
+                      e.preventDefault();
                       return;
                     }
                     exitMockExam();
                   }
-                  setMode(tab.id);
                 }}
                 className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                   active
@@ -209,7 +229,7 @@ export function QuestionsWorkspace() {
                     {tab.count}
                   </span>
                 )}
-              </button>
+              </Link>
             );
           })}
         </div>
@@ -256,7 +276,7 @@ export function QuestionsWorkspace() {
               type="button"
               onClick={() => {
                 exitMockExam();
-                setMode("all");
+                router.push("/questions");
               }}
               className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
             >
@@ -504,12 +524,15 @@ export function QuestionsWorkspace() {
                     <>
                       {regularItems.map((item) => {
                         const active = item.id === selectedId;
+                        const itemHref =
+                          mode === "due" || mode === "mistakes" || mode === "bookmarked"
+                            ? `/questions/${mode}/${item.id}`
+                            : `/questions/${item.id}`;
                         return (
-                          <button
+                          <Link
                             key={item.id}
-                            type="button"
-                            onClick={() => setSelectedId(item.id)}
-                            className={`w-full rounded-lg border p-3 text-left transition ${
+                            href={itemHref}
+                            className={`block w-full rounded-lg border p-3 text-left transition ${
                               active
                                 ? "border-blue-500 bg-blue-50/60 dark:border-blue-500 dark:bg-blue-950/30"
                                 : "border-slate-200 hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700"
@@ -534,7 +557,7 @@ export function QuestionsWorkspace() {
                             <p className="line-clamp-2 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
                               {item.stemPreview}
                             </p>
-                          </button>
+                          </Link>
                         );
                       })}
 
@@ -562,14 +585,39 @@ export function QuestionsWorkspace() {
               hasPrev={currentIndex > 0}
               hasNext={currentIndex >= 0 && currentIndex < activeItems.length - 1}
               onPrev={() => {
-                if (currentIndex > 0) setSelectedId(activeItems[currentIndex - 1].id);
+                if (currentIndex > 0) {
+                  const targetId = activeItems[currentIndex - 1].id;
+                  if (mode === "mock" && mockActive) {
+                    setSelectedId(targetId);
+                  } else {
+                    const href =
+                      mode === "due" || mode === "mistakes" || mode === "bookmarked"
+                        ? `/questions/${mode}/${targetId}`
+                        : `/questions/${targetId}`;
+                    router.push(href);
+                  }
+                }
               }}
               onNext={() => {
                 if (currentIndex >= 0 && currentIndex < activeItems.length - 1) {
-                  setSelectedId(activeItems[currentIndex + 1].id);
+                  const targetId = activeItems[currentIndex + 1].id;
+                  if (mode === "mock" && mockActive) {
+                    setSelectedId(targetId);
+                  } else {
+                    const href =
+                      mode === "due" || mode === "mistakes" || mode === "bookmarked"
+                        ? `/questions/${mode}/${targetId}`
+                        : `/questions/${targetId}`;
+                    router.push(href);
+                  }
                 }
               }}
-              onDeleted={() => setSelectedId(null)}
+              onDeleted={() => {
+                setSelectedId(null);
+                if (mode !== "mock") {
+                  router.push(mode === "all" ? "/questions" : `/questions/${mode}`);
+                }
+              }}
             />
           </main>
         </div>
@@ -579,8 +627,7 @@ export function QuestionsWorkspace() {
         open={creatorOpen}
         onClose={() => setCreatorOpen(false)}
         onCreated={(newId) => {
-          setMode("all");
-          setSelectedId(newId);
+          router.push(`/questions/${newId}`);
         }}
       />
     </div>

@@ -9,6 +9,7 @@ interface FrontmatterPanelProps {
   courses?: CourseItem[];
   selectedCourseId?: number | null;
   onCourseChange?: (courseId: number | null) => void;
+  chapterSuggestions?: string[];
 }
 
 const SUBJECT_PRESETS = [
@@ -32,6 +33,7 @@ export function FrontmatterPanel({
   courses = [],
   selectedCourseId = null,
   onCourseChange,
+  chapterSuggestions = [],
 }: FrontmatterPanelProps) {
   function updateField<K extends keyof DocumentMetadata>(key: K, value: DocumentMetadata[K]) {
     onChange({
@@ -145,11 +147,19 @@ export function FrontmatterPanel({
         <span className="font-medium text-slate-600 dark:text-slate-300">章节 / 来源 (chapter)</span>
         <input
           type="text"
+          list="goodstudy-chapters"
           value={metadata.chapter}
           onChange={(e) => updateField("chapter", e.target.value)}
           className="rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-950"
           placeholder="例如：一元函数微分学"
         />
+        {chapterSuggestions.length > 0 && (
+          <datalist id="goodstudy-chapters">
+            {chapterSuggestions.map((ch) => (
+              <option key={ch} value={ch} />
+            ))}
+          </datalist>
+        )}
       </label>
 
       <label className="flex flex-col gap-1 sm:col-span-2">

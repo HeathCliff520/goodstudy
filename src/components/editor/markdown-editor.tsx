@@ -52,11 +52,15 @@ const DIFFICULTY_LABELS: Record<string, string> = {
 interface MarkdownEditorProps {
   articleId?: number | null;
   initialCourseId?: number | null;
+  initialChapter?: string;
+  initialSubject?: string;
 }
 
 export function MarkdownEditor({
   articleId = null,
   initialCourseId = null,
+  initialChapter = "",
+  initialSubject = "",
 }: MarkdownEditorProps) {
   const router = useRouter();
   const {
@@ -81,9 +85,13 @@ export function MarkdownEditor({
   const { triggerAction } = useAiStore();
 
   const [mounted, setMounted] = useState(false);
+  const [storeHydrated, setStoreHydrated] = useState(() =>
+    useEditorStore.persist?.hasHydrated?.() ?? true,
+  );
   const [debouncedRaw, setDebouncedRaw] = useState(rawContent);
   const [selectedCourseId, setSelectedCourseId] = useState<number | null>(initialCourseId);
   const [loadedArticleId, setLoadedArticleId] = useState<number | null>(null);
+  const [initializedContextKey, setInitializedContextKey] = useState<string | null>(null);
   const [saveNotice, setSaveNotice] = useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -94,16 +102,71 @@ export function MarkdownEditor({
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const inlineInputRef = useRef<HTMLInputElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const prefilledContextKeyRef = useRef<string | null>(null);
+
+  const isContextNewNote =
+    !articleId && Boolean(initialCourseId || initialChapter || initialSubject);
+  const contextKey = `${initialCourseId ?? ""}|${initialChapter}|${initialSubject}`;
 
   useEffect(() => {
     setMounted(true);
+    if (useEditorStore.persist?.hasHydrated?.()) {
+      setStoreHydrated(true);
+      return;
+    }
+    const unsub = useEditorStore.persist?.onFinishHydration?.(() => {
+      setStoreHydrated(true);
+    });
+    return () => unsub?.();
   }, []);
 
   useEffect(() => {
-    if (initialCourseId && !articleId) {
-      setSelectedCourseId(initialCourseId);
+    if (!isContextNewNote || !storeHydrated) return;
+    if (prefilledContextKeyRef.current === contextKey) return;
+
+    const matchedCourse = initialCourseId
+      ? coursesData?.courses.find((c) => c.id === initialCourseId)
+      : undefined;
+
+    if (initialCourseId && !matchedCourse && !coursesData) {
+      return;
     }
-  }, [initialCourseId, articleId]);
+
+    setSelectedCourseId(initialCourseId ?? null);
+
+    const nextTitle = initialChapter
+      ? initialChapter
+      : matchedCourse
+        ? `${matchedCourse.title} 笔记`
+        : initialSubject
+          ? `${initialSubject} 笔记`
+          : "新建学习笔记";
+
+    const nextMeta: DocumentMetadata = {
+      title: nextTitle,
+      type: "note",
+      subject: matchedCourse?.subject || initialSubject || "408",
+      stage: matchedCourse?.stage || "强化",
+      chapter: initialChapter,
+      difficulty: "medium",
+      tags: [],
+    };
+    const starterBody =
+      "# 核心知识点\n\n> 在此整理核心定义、推导步骤与典型例题。\n\n## 1. 基本概念\n\n";
+
+    setRawContent(serializeMarkdownDocument(nextMeta, starterBody));
+    prefilledContextKeyRef.current = contextKey;
+    setInitializedContextKey(contextKey);
+  }, [
+    isContextNewNote,
+    contextKey,
+    initialCourseId,
+    initialChapter,
+    initialSubject,
+    storeHydrated,
+    coursesData,
+    setRawContent,
+  ]);
 
   useEffect(() => {
     if (articleData?.article && articleData.article.id !== loadedArticleId) {
@@ -249,7 +312,12 @@ export function MarkdownEditor({
       setSaveNotice({ type: "ok", text: "已保存至 Neon 知识库" });
       if (!articleId && result.article.id) {
         setLoadedArticleId(result.article.id);
-        router.replace(`/editor?id=${result.article.id}`);
+        const savedCourseId = result.article.courseId ?? selectedCourseId;
+        const savedChapter = result.article.chapter ?? parsedNow.metadata.chapter;
+        const nextEditHref = savedCourseId
+          ? `/courses/${savedCourseId}/chapters/${encodeURIComponent(savedChapter || "__none__")}/notes/${result.article.id}/edit`
+          : `/notes/${result.article.id}/edit`;
+        router.replace(nextEditHref);
       }
       setTimeout(() => setSaveNotice(null), 2500);
     } catch (error) {
@@ -301,11 +369,36 @@ export function MarkdownEditor({
     }
   }
 
-  if (!mounted || (articleId && isLoadingArticle && loadedArticleId !== articleId)) {
+  const activeCourseForUi = useMemo(() => {
+    const cid = selectedCourseId ?? initialCourseId;
+    return cid ? coursesData?.courses.find((c) => c.id === cid) ?? null : null;
+  }, [coursesData, selectedCourseId, initialCourseId]);
+
+  const courseChapterOptions = useMemo(
+    () =>
+      (activeCourseForUi?.chapters ?? [])
+        .map((c) => c.chapter)
+        .filter((c): c is string => Boolean(c)),
+    [activeCourseForUi],
+  );
+
+  const waitingContextInit =
+    isContextNewNote &&
+    (!storeHydrated ||
+      (Boolean(initialCourseId) && !coursesData) ||
+      initializedContextKey !== contextKey);
+
+  if (
+    !mounted ||
+    waitingContextInit ||
+    (articleId && isLoadingArticle && loadedArticleId !== articleId)
+  ) {
     return (
       <div className="flex h-[calc(100vh-3.5rem)] items-center justify-center gap-2 text-sm text-slate-500">
         <Loader2 className="h-4 w-4 animate-spin" />
-        <span>正在加载编辑器...</span>
+        <span>
+          {isContextNewNote ? "正在准备课程新建笔记页面..." : "正在加载编辑器..."}
+        </span>
       </div>
     );
   }
@@ -319,8 +412,116 @@ export function MarkdownEditor({
   const currentCursorLine =
     rawContent.slice(0, selection.start).split(/\r?\n/).length;
 
+  const backToCourseHref = selectedCourseId
+    ? initialChapter
+      ? `/courses/${selectedCourseId}/chapters/${encodeURIComponent(initialChapter)}`
+      : `/courses/${selectedCourseId}`
+    : initialSubject
+      ? `/courses/subject/${encodeURIComponent(initialSubject)}`
+      : "/courses";
+
   return (
     <div className="flex h-[calc(100vh-3.5rem)] flex-col overflow-hidden bg-white dark:bg-slate-950">
+      {/* Dedicated Course/Chapter New Note Header */}
+      {isContextNewNote && (
+        <div className="border-b border-blue-200 bg-blue-50/70 px-4 py-2.5 dark:border-blue-900/70 dark:bg-blue-950/30">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
+              <span className="rounded-full bg-blue-600 px-2 py-0.5 text-[11px] font-semibold text-white">
+                新建笔记
+              </span>
+              <Link href="/courses" className="hover:text-blue-600 dark:hover:text-blue-400">
+                课程笔记
+              </Link>
+              <span>/</span>
+              <Link
+                href={`/courses/subject/${encodeURIComponent(
+                  activeCourseForUi?.subject || parsedNow.metadata.subject || initialSubject || "408",
+                )}`}
+                className="hover:text-blue-600 dark:hover:text-blue-400"
+              >
+                {activeCourseForUi?.subject || parsedNow.metadata.subject || initialSubject}
+              </Link>
+              {activeCourseForUi && (
+                <>
+                  <span>/</span>
+                  <Link
+                    href={`/courses/${activeCourseForUi.id}`}
+                    className="font-medium text-slate-900 hover:text-blue-600 dark:text-slate-100 dark:hover:text-blue-400"
+                  >
+                    {activeCourseForUi.title}（{activeCourseForUi.stage}）
+                  </Link>
+                </>
+              )}
+              {parsedNow.metadata.chapter && (
+                <>
+                  <span>/</span>
+                  <span className="font-medium text-blue-700 dark:text-blue-300">
+                    {parsedNow.metadata.chapter}
+                  </span>
+                </>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <input
+                type="text"
+                aria-label="笔记标题"
+                value={parsedNow.metadata.title}
+                onChange={(e) =>
+                  handleMetadataChange({
+                    ...parsedNow.metadata,
+                    title: e.target.value,
+                  })
+                }
+                placeholder="输入笔记标题"
+                className="w-48 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-900"
+              />
+              <input
+                type="text"
+                aria-label="所属章节"
+                list="goodstudy-create-chapters"
+                value={parsedNow.metadata.chapter}
+                onChange={(e) =>
+                  handleMetadataChange({
+                    ...parsedNow.metadata,
+                    chapter: e.target.value,
+                  })
+                }
+                placeholder="选择或输入章节（可留空）"
+                className="w-44 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-900"
+              />
+              {courseChapterOptions.length > 0 && (
+                <datalist id="goodstudy-create-chapters">
+                  {courseChapterOptions.map((ch) => (
+                    <option key={ch} value={ch} />
+                  ))}
+                </datalist>
+              )}
+              <Link
+                href={backToCourseHref}
+                className="rounded-md border border-slate-200 bg-white px-2.5 py-1 font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+              >
+                返回课程
+              </Link>
+              <button
+                type="button"
+                disabled={saveMutation.isPending}
+                onClick={handleSaveToNeon}
+                className="inline-flex items-center gap-1 rounded-md bg-blue-600 px-3 py-1 font-medium text-white hover:bg-blue-700 disabled:opacity-60"
+              >
+                {saveMutation.isPending ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Save className="h-3.5 w-3.5" />
+                )}
+                <span>创建并保存笔记</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Top Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-2.5 dark:border-slate-800">
         <div className="flex flex-wrap items-center gap-2">
@@ -382,10 +583,31 @@ export function MarkdownEditor({
             </select>
           </div>
 
+          {selectedCourseId && (
+            <Link
+              href={
+                parsedNow.metadata.chapter
+                  ? `/courses/${selectedCourseId}/chapters/${encodeURIComponent(parsedNow.metadata.chapter)}`
+                  : `/courses/${selectedCourseId}`
+              }
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-900"
+            >
+              <BookOpen className="h-3.5 w-3.5" />
+              <span>返回课程</span>
+            </Link>
+          )}
+
           {articleId && (
             <>
               <Link
-                href={`/notes/${articleId}`}
+                href={(() => {
+                  const activeCourseId = selectedCourseId ?? articleData?.article?.courseId ?? null;
+                  const activeChapter =
+                    parsedPreview.metadata.chapter || articleData?.article?.chapter || "";
+                  return activeCourseId
+                    ? `/courses/${activeCourseId}/chapters/${encodeURIComponent(activeChapter || "__none__")}/notes/${articleId}`
+                    : `/notes/${articleId}`;
+                })()}
                 className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-900"
               >
                 <BookOpen className="h-3.5 w-3.5" />
@@ -493,7 +715,9 @@ export function MarkdownEditor({
             ) : (
               <Save className="h-3.5 w-3.5" />
             )}
-            <span>{articleId ? "更新保存" : "存入知识库"}</span>
+            <span>
+              {articleId ? "更新保存" : isContextNewNote ? "创建笔记" : "存入知识库"}
+            </span>
           </button>
         </div>
       </div>
@@ -506,6 +730,7 @@ export function MarkdownEditor({
           courses={coursesData?.courses ?? []}
           selectedCourseId={selectedCourseId}
           onCourseChange={setSelectedCourseId}
+          chapterSuggestions={courseChapterOptions}
         />
       )}
 

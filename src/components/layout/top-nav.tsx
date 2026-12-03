@@ -43,7 +43,15 @@ export function TopNav() {
           <nav className="flex items-center gap-1">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
-              const active = pathname === item.href;
+              const active =
+                item.href === "/"
+                  ? pathname === "/"
+                  : item.href === "/courses"
+                    ? pathname.startsWith("/courses") ||
+                      (pathname.startsWith("/notes") && !pathname.endsWith("/edit"))
+                    : item.href === "/editor"
+                      ? pathname.startsWith("/editor") || pathname.endsWith("/edit")
+                      : pathname.startsWith(item.href);
 
               return (
                 <Link

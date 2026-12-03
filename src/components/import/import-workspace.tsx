@@ -11,6 +11,7 @@ import {
   Trash2,
   UploadCloud,
 } from "lucide-react";
+import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { MarkdownRenderer } from "@/components/markdown/markdown-renderer";
 import { useCourses } from "@/hooks/use-knowledge-base";
@@ -189,6 +190,7 @@ export function ImportWorkspace() {
       queryClient.invalidateQueries({ queryKey: ["courses"] });
       queryClient.invalidateQueries({ queryKey: ["questions"] });
       queryClient.invalidateQueries({ queryKey: ["question-stats"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
     } catch (error) {
       setErrorMsg(error instanceof Error ? error.message : "批量入库失败");
     } finally {
@@ -333,11 +335,27 @@ export function ImportWorkspace() {
         )}
 
         {commitResult && (
-          <div className="mt-4 flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-300">
-            <CheckCircle2 className="h-4 w-4 shrink-0" />
-            <span>
-              批量入库完成：新增 {commitResult.createdCount} 条，覆盖更新 {commitResult.updatedCount} 条，跳过重复 {commitResult.skippedCount} 条。
-            </span>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-300">
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+              <span>
+                批量入库完成：新增 {commitResult.createdCount} 条，覆盖更新 {commitResult.updatedCount} 条，跳过重复 {commitResult.skippedCount} 条。
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Link
+                href="/courses"
+                className="rounded-md border border-emerald-300 bg-white px-2.5 py-1 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-300"
+              >
+                去课程笔记库查看
+              </Link>
+              <Link
+                href="/questions"
+                className="rounded-md bg-emerald-600 px-2.5 py-1 text-white hover:bg-emerald-700"
+              >
+                去题库开始刷题
+              </Link>
+            </div>
           </div>
         )}
       </section>

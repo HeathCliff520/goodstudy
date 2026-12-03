@@ -27,6 +27,7 @@ export async function GET(request: NextRequest) {
 
     const q = searchParams.get("q")?.trim();
     const courseIdParam = searchParams.get("courseId");
+    const chapterParam = searchParams.get("chapter");
     const subject = searchParams.get("subject")?.trim();
     const stage = searchParams.get("stage")?.trim();
     const difficulty = searchParams.get("difficulty")?.trim();
@@ -45,6 +46,14 @@ export async function GET(request: NextRequest) {
       const courseId = Number(courseIdParam);
       if (Number.isInteger(courseId) && courseId > 0) {
         filters.push(eq(articles.courseId, courseId));
+      }
+    }
+
+    if (chapterParam !== null && chapterParam !== "") {
+      if (chapterParam === "__none__") {
+        filters.push(eq(articles.chapter, ""));
+      } else {
+        filters.push(eq(articles.chapter, chapterParam));
       }
     }
 

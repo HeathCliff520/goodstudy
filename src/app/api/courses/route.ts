@@ -34,7 +34,59 @@ export async function GET(request: NextRequest) {
       .groupBy(courses.id)
       .orderBy(asc(courses.sortOrder), asc(courses.id));
 
-    return NextResponse.json({ courses: rows });
+    const articleNodes = await db
+      .select({
+        id: articles.id,
+        courseId: articles.courseId,
+        chapter: articles.chapter,
+        title: articles.title,
+        isCompleted: articles.isCompleted,
+      })
+      .from(articles)
+      .where(sql`${articles.courseId} is not null`)
+      .orderBy(asc(articles.chapter), asc(articles.sortOrder), asc(articles.id));
+
+    type ChapterNode = {
+      chapter: string;
+      articleCount: number;
+      completedCount: number;
+      notes: Array<{ id: number; title: string; isCompleted: boolean }>;
+    };
+
+    const chaptersByCourse = new Map<number, Map<string, ChapterNode>>();
+    for (const art of articleNodes) {
+      if (!art.courseId) continue;
+      let chMap = chaptersByCourse.get(art.courseId);
+      if (!chMap) {
+        chMap = new Map<string, ChapterNode>();
+        chaptersByCourse.set(art.courseId, chMap);
+      }
+      const chKey = art.chapter ?? "";
+      let node = chMap.get(chKey);
+      if (!node) {
+        node = {
+          chapter: chKey,
+          articleCount: 0,
+          completedCount: 0,
+          notes: [],
+        };
+        chMap.set(chKey, node);
+      }
+      node.articleCount += 1;
+      if (art.isCompleted) node.completedCount += 1;
+      node.notes.push({
+        id: art.id,
+        title: art.title,
+        isCompleted: art.isCompleted,
+      });
+    }
+
+    const enriched = rows.map((row) => ({
+      ...row,
+      chapters: Array.from(chaptersByCourse.get(row.id)?.values() ?? []),
+    }));
+
+    return NextResponse.json({ courses: enriched });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Failed to load courses";
     return NextResponse.json({ error: message }, { status: 500 });

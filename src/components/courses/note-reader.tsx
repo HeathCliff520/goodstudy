@@ -10,11 +10,13 @@ import {
   FilePlus2,
   ListTree,
   Loader2,
+  Target,
 } from "lucide-react";
 import Link from "next/link";
 import { useMemo } from "react";
 import { MarkdownRenderer } from "@/components/markdown/markdown-renderer";
 import { useArticle, useToggleArticleComplete } from "@/hooks/use-knowledge-base";
+import { getQuestionTypeLabel } from "@/lib/questions";
 import { useAiStore } from "@/stores/ai-store";
 
 interface TocItem {
@@ -98,13 +100,44 @@ export function NoteReader({ articleId }: { articleId: number }) {
     <div className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 py-8 lg:grid-cols-[1fr_240px]">
       <main className="min-w-0 rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-950 sm:p-8">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4 dark:border-slate-800">
-          <Link
-            href="/courses"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span>返回课程笔记库</span>
-          </Link>
+          <nav className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+            <Link
+              href="/courses"
+              className="inline-flex items-center gap-1 hover:text-slate-900 dark:hover:text-slate-100"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>全部课程</span>
+            </Link>
+            <span>/</span>
+            <Link
+              href={`/courses/subject/${encodeURIComponent(subjectLabel)}`}
+              className="hover:text-slate-900 dark:hover:text-slate-100"
+            >
+              {subjectLabel}
+            </Link>
+            {article.courseId && article.courseTitle && (
+              <>
+                <span>/</span>
+                <Link
+                  href={`/courses/${article.courseId}`}
+                  className="hover:text-slate-900 dark:hover:text-slate-100"
+                >
+                  {article.courseTitle}
+                </Link>
+              </>
+            )}
+            {article.courseId && article.chapter && (
+              <>
+                <span>/</span>
+                <Link
+                  href={`/courses/${article.courseId}/chapters/${encodeURIComponent(article.chapter)}`}
+                  className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+                >
+                  {article.chapter}
+                </Link>
+              </>
+            )}
+          </nav>
 
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <button
@@ -180,7 +213,11 @@ export function NoteReader({ articleId }: { articleId: number }) {
             </button>
 
             <Link
-              href={`/editor?id=${article.id}`}
+              href={
+                article.courseId
+                  ? `/courses/${article.courseId}/chapters/${encodeURIComponent(article.chapter || "__none__")}/notes/${article.id}/edit`
+                  : `/notes/${article.id}/edit`
+              }
               className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 font-medium text-white hover:bg-blue-700"
             >
               <Edit3 className="h-3.5 w-3.5" />
@@ -191,17 +228,36 @@ export function NoteReader({ articleId }: { articleId: number }) {
 
         <header className="mb-6 space-y-3">
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="rounded-full bg-blue-50 px-2.5 py-0.5 font-medium text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">
+            <Link
+              href={`/courses/subject/${encodeURIComponent(subjectLabel)}`}
+              className="rounded-full bg-blue-50 px-2.5 py-0.5 font-medium text-blue-700 hover:bg-blue-100 dark:bg-blue-950/50 dark:text-blue-300"
+            >
               {subjectLabel}
-            </span>
-            {article.courseTitle && (
-              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                {article.courseTitle}
-              </span>
-            )}
-            {article.chapter && (
-              <span className="text-slate-500 dark:text-slate-400">{article.chapter}</span>
-            )}
+            </Link>
+            {article.courseTitle &&
+              (article.courseId ? (
+                <Link
+                  href={`/courses/${article.courseId}`}
+                  className="rounded-full bg-slate-100 px-2.5 py-0.5 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300"
+                >
+                  {article.courseTitle}
+                </Link>
+              ) : (
+                <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                  {article.courseTitle}
+                </span>
+              ))}
+            {article.chapter &&
+              (article.courseId ? (
+                <Link
+                  href={`/courses/${article.courseId}/chapters/${encodeURIComponent(article.chapter)}`}
+                  className="text-slate-500 hover:text-blue-600 dark:text-slate-400 dark:hover:text-blue-400"
+                >
+                  {article.chapter}
+                </Link>
+              ) : (
+                <span className="text-slate-500 dark:text-slate-400">{article.chapter}</span>
+              ))}
           </div>
 
           <h1 className="text-3xl font-bold tracking-tight">{article.title}</h1>
@@ -209,18 +265,44 @@ export function NoteReader({ articleId }: { articleId: number }) {
           {article.tags.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
               {article.tags.map((tag) => (
-                <span
+                <Link
                   key={tag}
-                  className="rounded border border-slate-200 px-2 py-0.5 text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400"
+                  href={`/courses/tag/${encodeURIComponent(tag)}`}
+                  className="rounded border border-slate-200 px-2 py-0.5 text-xs text-slate-500 hover:border-blue-400 hover:text-blue-600 dark:border-slate-700 dark:text-slate-400"
                 >
                   #{tag}
-                </span>
+                </Link>
               ))}
             </div>
           )}
         </header>
 
         <MarkdownRenderer content={article.contentMd} />
+
+        {article.relatedQuestions && article.relatedQuestions.length > 0 && (
+          <section className="mt-8 border-t border-slate-200 pt-6 dark:border-slate-800">
+            <div className="mb-3 flex items-center gap-2 text-sm font-semibold">
+              <Target className="h-4 w-4 text-blue-600" />
+              <span>本定理关联例题与真题（{article.relatedQuestions.length}）</span>
+            </div>
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              {article.relatedQuestions.map((q) => (
+                <Link
+                  key={q.id}
+                  href={`/questions/${q.id}`}
+                  className="rounded-xl border border-slate-200 p-3.5 text-xs transition hover:border-blue-400 hover:bg-blue-50/30 dark:border-slate-800 dark:hover:border-blue-700 dark:hover:bg-blue-950/20"
+                >
+                  <div className="mb-1 font-medium text-blue-700 dark:text-blue-300">
+                    {q.subject} · {getQuestionTypeLabel(q.questionType)}
+                  </div>
+                  <p className="line-clamp-2 leading-relaxed text-slate-600 dark:text-slate-300">
+                    {q.stemPreview}
+                  </p>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
       </main>
 
       {/* Right Sticky Outline */}

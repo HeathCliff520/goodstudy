@@ -7,6 +7,17 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 
+export interface CourseChapterSummary {
+  chapter: string;
+  articleCount: number;
+  completedCount: number;
+  notes: Array<{
+    id: number;
+    title: string;
+    isCompleted: boolean;
+  }>;
+}
+
 export interface CourseItem {
   id: number;
   slug: string;
@@ -18,6 +29,7 @@ export interface CourseItem {
   createdAt: string;
   articleCount: number;
   completedCount: number;
+  chapters: CourseChapterSummary[];
 }
 
 export interface ArticleSummaryItem {
@@ -42,11 +54,19 @@ export interface ArticleDetailItem extends ArticleSummaryItem {
   contentMd: string;
   contentHash: string;
   rawContent: string;
+  relatedQuestions?: Array<{
+    id: number;
+    questionType: string;
+    subject: string;
+    difficulty: string;
+    stemPreview: string;
+  }>;
 }
 
 export interface ArticleFilterParams {
   q?: string;
   courseId?: number | null;
+  chapter?: string;
   subject?: string;
   stage?: string;
   difficulty?: string;
@@ -86,6 +106,7 @@ export function useCreateCourse() {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["courses"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });
 }
@@ -100,6 +121,7 @@ export function useDeleteCourse() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["courses"] });
       queryClient.invalidateQueries({ queryKey: ["articles"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });
 }
@@ -112,6 +134,7 @@ export function useInfiniteArticles(filters: ArticleFilterParams) {
       const params = new URLSearchParams();
       if (filters.q) params.set("q", filters.q);
       if (filters.courseId) params.set("courseId", String(filters.courseId));
+      if (filters.chapter) params.set("chapter", filters.chapter);
       if (filters.subject) params.set("subject", filters.subject);
       if (filters.stage) params.set("stage", filters.stage);
       if (filters.difficulty) params.set("difficulty", filters.difficulty);
@@ -172,6 +195,7 @@ export function useSaveArticle() {
       queryClient.invalidateQueries({ queryKey: ["articles"] });
       queryClient.invalidateQueries({ queryKey: ["courses"] });
       queryClient.invalidateQueries({ queryKey: ["article", data.article.id] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });
 }
@@ -189,6 +213,7 @@ export function useToggleArticleComplete() {
       queryClient.invalidateQueries({ queryKey: ["articles"] });
       queryClient.invalidateQueries({ queryKey: ["courses"] });
       queryClient.invalidateQueries({ queryKey: ["article", variables.id] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });
 }
@@ -203,6 +228,7 @@ export function useDeleteArticle() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["articles"] });
       queryClient.invalidateQueries({ queryKey: ["courses"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });
 }
@@ -217,6 +243,9 @@ export function useSeedStarterData() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["courses"] });
       queryClient.invalidateQueries({ queryKey: ["articles"] });
+      queryClient.invalidateQueries({ queryKey: ["questions"] });
+      queryClient.invalidateQueries({ queryKey: ["question-stats"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });
 }

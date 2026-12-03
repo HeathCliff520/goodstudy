@@ -143,6 +143,7 @@ export function useCreateQuestion() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["questions"] });
       queryClient.invalidateQueries({ queryKey: ["question-stats"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });
 }
@@ -157,6 +158,7 @@ export function useDeleteQuestion() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["questions"] });
       queryClient.invalidateQueries({ queryKey: ["question-stats"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });
 }
@@ -192,6 +194,7 @@ export function useSubmitAttempt() {
       queryClient.invalidateQueries({ queryKey: ["questions"] });
       queryClient.invalidateQueries({ queryKey: ["question", variables.id] });
       queryClient.invalidateQueries({ queryKey: ["question-stats"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });
 }

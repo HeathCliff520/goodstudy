@@ -8,6 +8,8 @@ function EditorRouteInner() {
   const searchParams = useSearchParams();
   const idParam = searchParams.get("id");
   const courseIdParam = searchParams.get("courseId");
+  const chapterParam = searchParams.get("chapter") ?? "";
+  const subjectParam = searchParams.get("subject") ?? "";
 
   const articleId = idParam ? Number(idParam) : null;
   const initialCourseId = courseIdParam ? Number(courseIdParam) : null;
@@ -18,6 +20,8 @@ function EditorRouteInner() {
       initialCourseId={
         initialCourseId && Number.isInteger(initialCourseId) ? initialCourseId : null
       }
+      initialChapter={chapterParam}
+      initialSubject={subjectParam}
     />
   );
 }
