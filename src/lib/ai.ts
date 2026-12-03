@@ -5,7 +5,9 @@ export type AiActionType =
   | "multi_solution"
   | "summarize_note"
   | "generate_mermaid"
-  | "generate_question";
+  | "generate_question"
+  | "editor_continue"
+  | "editor_rewrite";
 
 export interface AiContextPayload {
   kind: "question" | "article" | "editor" | "general";
@@ -16,6 +18,8 @@ export interface AiContextPayload {
   solutionsMd?: string;
   userDraft?: string;
   articleContent?: string;
+  selectedText?: string;
+  cursorBeforeText?: string;
 }
 
 export interface AiChatMessage {
@@ -66,6 +70,14 @@ export function buildSystemPrompt(action: AiActionType, context?: AiContextPaylo
       "当前任务：【生成标准题库 Markdown（供人工数学核验后入库）】。",
       "请基于给定笔记内容，命制一道高质量的理工科考研强化/压轴题，并严格只输出一个完整的可直接入库的 Markdown 代码块（包含 YAML Frontmatter、`<!-- solution: 解法一 -->` 与 `<!-- pitfalls -->`），Frontmatter 须包含 `type`（single_choice/multiple_choice/fill_blank/calculation/proof/algorithm）、`subject`、`source`、`difficulty`、`tags`，若是客观题须包含 `options` 与 `answer`，若是主观大题须包含 `rubric` 评分步骤。",
     ].join("\n"),
+    editor_continue: [
+      "当前任务：【编辑器光标处直接续写 / 插入内容】。",
+      "严格要求：你输出的内容将被直接插入用户的 Markdown 文档光标处。请直接输出干净的 Markdown 正文（数学公式用 `$...$` / `$$...$$`，流程图用 ```mermaid 代码块），不要输出寒暄、开场白、结尾总结，也不要重复光标前的原文，不要把整段回答包在 ```markdown 代码块里。",
+    ].join("\n"),
+    editor_rewrite: [
+      "当前任务：【编辑器选中内容改写 / 补全 / 转 LaTeX】。",
+      "严格要求：你输出的内容将直接替换用户选中的文本。请直接输出改写或补全后的规范 Markdown（公式用 `$...$` / `$$...$$`），不要输出额外解释或开场白，也不要用 ```markdown 包裹整体。",
+    ].join("\n"),
   };
 
   const contextLines: string[] = [];
@@ -80,6 +92,12 @@ export function buildSystemPrompt(action: AiActionType, context?: AiContextPaylo
     }
     if (context.articleContent) {
       contextLines.push(`笔记正文（截取）：\n${context.articleContent.slice(0, 6000)}`);
+    }
+    if (context.cursorBeforeText) {
+      contextLines.push(`光标前文（紧邻插入位置）：\n${context.cursorBeforeText.slice(-1500)}`);
+    }
+    if (context.selectedText) {
+      contextLines.push(`用户当前选中文本：\n${context.selectedText}`);
     }
   }
 

@@ -13,8 +13,12 @@ import {
   Loader2,
   PenLine,
   Save,
+  Send,
   SlidersHorizontal,
+  Sparkles,
+  Undo2,
   Upload,
+  X,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -25,6 +29,7 @@ import {
   useCourses,
   useSaveArticle,
 } from "@/hooks/use-knowledge-base";
+import type { AiActionType } from "@/lib/ai";
 import {
   type DocumentMetadata,
   parseMarkdownDocument,
@@ -55,17 +60,21 @@ export function MarkdownEditor({
     rawContent,
     viewMode,
     showMetadataPanel,
+    selection,
+    lastAiUndoSnapshot,
     setRawContent,
     setViewMode,
     toggleMetadataPanel,
     loadTemplate,
     markSaved,
+    setSelection,
+    undoLastAiInsert,
   } = useEditorStore();
 
   const { data: coursesData } = useCourses();
   const { data: articleData, isLoading: isLoadingArticle } = useArticle(articleId);
   const saveMutation = useSaveArticle();
-  const openDrawer = useAiStore((state) => state.openDrawer);
+  const { triggerAction } = useAiStore();
 
   const [mounted, setMounted] = useState(false);
   const [debouncedRaw, setDebouncedRaw] = useState(rawContent);
@@ -73,7 +82,13 @@ export function MarkdownEditor({
   const [loadedArticleId, setLoadedArticleId] = useState<number | null>(null);
   const [saveNotice, setSaveNotice] = useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [copied, setCopied] = useState(false);
+
+  const [inlineAiOpen, setInlineAiOpen] = useState(false);
+  const [inlineAiPrompt, setInlineAiPrompt] = useState("");
+  const [autoInsertResult, setAutoInsertResult] = useState(true);
+
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const inlineInputRef = useRef<HTMLInputElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -86,7 +101,6 @@ export function MarkdownEditor({
     }
   }, [initialCourseId, articleId]);
 
-  // Populate editor once when opening an existing DB article
   useEffect(() => {
     if (articleData?.article && articleData.article.id !== loadedArticleId) {
       setRawContent(articleData.article.rawContent);
@@ -105,6 +119,53 @@ export function MarkdownEditor({
   const parsedNow = useMemo(() => parseMarkdownDocument(rawContent), [rawContent]);
   const parsedPreview = useMemo(() => parseMarkdownDocument(debouncedRaw), [debouncedRaw]);
   const lineCount = useMemo(() => rawContent.split(/\r?\n/).length, [rawContent]);
+
+  function syncSelectionFromTextarea(target?: HTMLTextAreaElement | null) {
+    const el = target ?? textareaRef.current;
+    if (!el) return;
+    const start = el.selectionStart ?? 0;
+    const end = el.selectionEnd ?? 0;
+    setSelection({
+      start,
+      end,
+      selectedText: rawContent.slice(start, end),
+    });
+  }
+
+  function openInlineAiPrompt() {
+    syncSelectionFromTextarea();
+    setInlineAiOpen(true);
+    requestAnimationFrame(() => {
+      inlineInputRef.current?.focus();
+    });
+  }
+
+  function runInlineAi(action: AiActionType, prompt: string) {
+    const textarea = textareaRef.current;
+    const start = textarea ? textarea.selectionStart : selection.start;
+    const end = textarea ? textarea.selectionEnd : selection.end;
+    const selectedText = rawContent.slice(start, end);
+    const cursorBeforeText = rawContent.slice(0, start);
+
+    setSelection({ start, end, selectedText });
+
+    triggerAction(
+      {
+        kind: "editor",
+        title: parsedNow.metadata.title,
+        subject: parsedNow.metadata.subject,
+        articleContent: parsedNow.body,
+        selectedText: selectedText || undefined,
+        cursorBeforeText: cursorBeforeText || undefined,
+      },
+      action,
+      prompt,
+      { autoInsert: autoInsertResult },
+    );
+
+    setInlineAiOpen(false);
+    setInlineAiPrompt("");
+  }
 
   function handleMetadataChange(nextMeta: DocumentMetadata) {
     const nextRaw = serializeMarkdownDocument(nextMeta, parsedNow.body);
@@ -130,10 +191,17 @@ export function MarkdownEditor({
     requestAnimationFrame(() => {
       textarea.focus();
       textarea.setSelectionRange(nextCursorPos, nextCursorPos);
+      setSelection({ start: nextCursorPos, end: nextCursorPos, selectedText: "" });
     });
   }
 
   function handleTextareaKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+      event.preventDefault();
+      openInlineAiPrompt();
+      return;
+    }
+
     if (event.key === "Tab") {
       event.preventDefault();
       const textarea = event.currentTarget;
@@ -225,6 +293,9 @@ export function MarkdownEditor({
     { id: "split", label: "分栏", icon: Columns2 },
     { id: "preview", label: "预览", icon: Eye },
   ];
+
+  const currentCursorLine =
+    rawContent.slice(0, selection.start).split(/\r?\n/).length;
 
   return (
     <div className="flex h-[calc(100vh-3.5rem)] flex-col overflow-hidden bg-white dark:bg-slate-950">
@@ -323,6 +394,17 @@ export function MarkdownEditor({
             </span>
           )}
 
+          {lastAiUndoSnapshot !== null && (
+            <button
+              type="button"
+              onClick={undoLastAiInsert}
+              className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-medium text-amber-700 hover:bg-amber-100 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300"
+            >
+              <Undo2 className="h-3.5 w-3.5" />
+              <span>撤回 AI 插入</span>
+            </button>
+          )}
+
           <input
             ref={fileInputRef}
             type="file"
@@ -330,20 +412,18 @@ export function MarkdownEditor({
             onChange={handleImportFile}
             className="hidden"
           />
+
           <button
             type="button"
-            onClick={() =>
-              openDrawer({
-                kind: "editor",
-                title: parsedNow.metadata.title,
-                subject: parsedNow.metadata.subject,
-                articleContent: parsedNow.body,
-              })
-            }
-            className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50/70 px-2.5 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-100 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-300"
+            onClick={openInlineAiPrompt}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
+              inlineAiOpen
+                ? "border-blue-500 bg-blue-600 text-white"
+                : "border-blue-200 bg-blue-50/70 text-blue-700 hover:bg-blue-100 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-300"
+            }`}
           >
             <Bot className="h-3.5 w-3.5" />
-            <span>AI 助手</span>
+            <span>呼出 AI (Ctrl+K)</span>
           </button>
 
           <button
@@ -415,6 +495,130 @@ export function MarkdownEditor({
         </div>
       )}
 
+      {/* Inline AI Command Bar (Ctrl+K) */}
+      {inlineAiOpen && viewMode !== "preview" && (
+        <div className="border-b border-blue-200 bg-blue-50/60 px-4 py-2.5 dark:border-blue-900 dark:bg-blue-950/30">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-2 font-medium text-blue-800 dark:text-blue-300">
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>
+                {selection.selectedText
+                  ? `已选中 ${selection.selectedText.length} 字符（将直接替换选中内容）`
+                  : `光标位于第 ${currentCursorLine} 行（结果将直接插入此处）`}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-slate-600 dark:text-slate-300">
+                <input
+                  type="checkbox"
+                  checked={autoInsertResult}
+                  onChange={(e) => setAutoInsertResult(e.target.checked)}
+                />
+                <span>生成完毕自动插入文档</span>
+              </label>
+
+              <button
+                type="button"
+                onClick={() => setInlineAiOpen(false)}
+                className="rounded p-0.5 text-slate-400 hover:text-slate-700"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const prompt = inlineAiPrompt.trim();
+              if (!prompt) return;
+              runInlineAi(
+                selection.selectedText ? "editor_rewrite" : "editor_continue",
+                prompt,
+              );
+            }}
+            className="flex flex-wrap items-center gap-2"
+          >
+            <input
+              ref={inlineInputRef}
+              type="text"
+              value={inlineAiPrompt}
+              onChange={(e) => setInlineAiPrompt(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  setInlineAiOpen(false);
+                }
+              }}
+              placeholder="输入指令（如：继续写出泰勒余项证明 / 把选中公式转为 align 排版 / 生成解题流程图）..."
+              className="min-w-[240px] flex-1 rounded-lg border border-blue-200 bg-white px-3 py-1.5 text-xs outline-none focus:border-blue-500 dark:border-blue-800 dark:bg-slate-950"
+            />
+            <button
+              type="submit"
+              disabled={!inlineAiPrompt.trim()}
+              className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+            >
+              <Send className="h-3.5 w-3.5" />
+              <span>生成并插入</span>
+            </button>
+            <div className="flex flex-wrap items-center gap-1 text-[11px]">
+              <button
+                type="button"
+                onClick={() =>
+                  runInlineAi(
+                    "editor_continue",
+                    "请紧接光标前文继续推导或补充接下来的核心内容。",
+                  )
+                }
+                className="rounded border border-blue-200 bg-white px-2 py-1 text-blue-700 hover:bg-blue-100 dark:border-blue-800 dark:bg-slate-900 dark:text-blue-300"
+              >
+                续写推导
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  runInlineAi(
+                    selection.selectedText ? "editor_rewrite" : "editor_continue",
+                    selection.selectedText
+                      ? "请润色并补全选中内容的推导细节与严谨性。"
+                      : "请补充该定理的适用条件与常见坑点提示。",
+                  )
+                }
+                className="rounded border border-blue-200 bg-white px-2 py-1 text-blue-700 hover:bg-blue-100 dark:border-blue-800 dark:bg-slate-900 dark:text-blue-300"
+              >
+                润色/补全
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  runInlineAi(
+                    "editor_rewrite",
+                    selection.selectedText
+                      ? "请将选中内容整理为规范的 LaTeX 数学公式与 Markdown 表达。"
+                      : "请写出一段规范的 LaTeX 推导公式示例。",
+                  )
+                }
+                className="rounded border border-blue-200 bg-white px-2 py-1 text-blue-700 hover:bg-blue-100 dark:border-blue-800 dark:bg-slate-900 dark:text-blue-300"
+              >
+                转为 LaTeX
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  runInlineAi(
+                    "generate_mermaid",
+                    "请基于当前内容输出一个可直接插入文档的 Mermaid 流程图代码块，不要额外说明。",
+                  )
+                }
+                className="rounded border border-blue-200 bg-white px-2 py-1 text-blue-700 hover:bg-blue-100 dark:border-blue-800 dark:bg-slate-900 dark:text-blue-300"
+              >
+                生成 Mermaid
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
       {/* Split Workspace */}
       <div className="grid min-h-0 flex-1 grid-cols-1 divide-y divide-slate-200 dark:divide-slate-800 lg:grid-cols-2 lg:divide-x lg:divide-y-0">
         {viewMode !== "preview" && (
@@ -428,16 +632,21 @@ export function MarkdownEditor({
               value={rawContent}
               onChange={(e) => setRawContent(e.target.value)}
               onKeyDown={handleTextareaKeyDown}
+              onSelect={(e) => syncSelectionFromTextarea(e.currentTarget)}
+              onKeyUp={(e) => syncSelectionFromTextarea(e.currentTarget)}
+              onClick={(e) => syncSelectionFromTextarea(e.currentTarget)}
               spellCheck={false}
               className="min-h-0 flex-1 resize-none bg-transparent p-4 font-mono text-[13.5px] leading-relaxed text-slate-800 outline-none dark:text-slate-200"
-              placeholder="在此编写纯文本 Markdown、LaTeX 公式或 Mermaid 图表..."
+              placeholder="在此编写纯文本 Markdown、LaTeX 公式或 Mermaid 图表（Ctrl+K 呼出 AI 直接插入）..."
             />
             <div className="flex items-center justify-between border-t border-slate-200 px-4 py-1.5 text-[11px] text-slate-400 dark:border-slate-800">
               <span>
-                {articleId ? `正在编辑知识库笔记 #${articleId}` : "草稿自动本地暂存 · 支持 \\R, \\E, \\dx 等理工科宏"}
+                {articleId
+                  ? `正在编辑知识库笔记 #${articleId} · Ctrl+K 呼出 AI`
+                  : "草稿自动本地暂存 · Ctrl+K 呼出 AI 直接插入"}
               </span>
               <span>
-                {lineCount} 行 · {rawContent.length} 字符
+                第 {currentCursorLine} 行 · 共 {lineCount} 行 · {rawContent.length} 字符
               </span>
             </div>
           </div>

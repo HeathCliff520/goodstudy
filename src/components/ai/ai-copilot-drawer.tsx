@@ -4,15 +4,18 @@ import {
   Bot,
   Check,
   Copy,
+  CornerDownLeft,
   FilePlus2,
   GitBranch,
   Lightbulb,
   Loader2,
+  PenLine,
   Send,
   Sparkles,
   Square,
   Stethoscope,
   Trash2,
+  Undo2,
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -30,6 +33,18 @@ function extractMarkdownCandidate(text: string): string | null {
     return text.slice(rawIdx).trim();
   }
   return null;
+}
+
+/**
+ * Strips DeepSeek-R1 reasoning trace prefix before inserting into a document.
+ */
+function extractFinalInsertText(text: string): string {
+  const separator = "\n\n---\n\n";
+  if (text.startsWith("> **深度推理过程**") && text.includes(separator)) {
+    const idx = text.indexOf(separator);
+    return text.slice(idx + separator.length).trim();
+  }
+  return text.trim();
 }
 
 export function AiCopilotDrawer() {
@@ -50,11 +65,17 @@ export function AiCopilotDrawer() {
     closeQuestionVerifier,
   } = useAiStore();
 
-  const { rawContent, setRawContent } = useEditorStore();
+  const {
+    selection,
+    lastAiUndoSnapshot,
+    insertAtSelection,
+    undoLastAiInsert,
+  } = useEditorStore();
 
   const [input, setInput] = useState("");
   const [streaming, setStreaming] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [autoInsertedTip, setAutoInsertedTip] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [insertedId, setInsertedId] = useState<string | null>(null);
 
@@ -65,11 +86,16 @@ export function AiCopilotDrawer() {
     scrollEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, streaming]);
 
-  async function sendPrompt(action: AiActionType, promptText: string) {
+  async function sendPrompt(
+    action: AiActionType,
+    promptText: string,
+    autoInsert = false,
+  ) {
     const trimmed = promptText.trim();
     if (!trimmed || streaming) return;
 
     setErrorMsg(null);
+    setAutoInsertedTip(false);
     const userMsgId = `u-${Date.now()}`;
     const assistantMsgId = `a-${Date.now() + 1}`;
 
@@ -113,6 +139,17 @@ export function AiCopilotDrawer() {
         accumulated += decoder.decode(value, { stream: true });
         updateLastAssistantMessage(accumulated);
       }
+
+      if (autoInsert && !controller.signal.aborted) {
+        const finalInsert = extractFinalInsertText(accumulated);
+        if (finalInsert) {
+          insertAtSelection(
+            finalInsert,
+            context.kind === "editor" ? "replace_selection" : "append",
+          );
+          setAutoInsertedTip(true);
+        }
+      }
     } catch (error) {
       if ((error as { name?: string }).name === "AbortError") {
         // User stopped streaming cleanly
@@ -128,9 +165,9 @@ export function AiCopilotDrawer() {
 
   useEffect(() => {
     if (open && pendingTrigger && !streaming) {
-      const { action, prompt } = pendingTrigger;
+      const { action, prompt, autoInsert } = pendingTrigger;
       consumePendingTrigger();
-      void sendPrompt(action, prompt);
+      void sendPrompt(action, prompt, Boolean(autoInsert));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, pendingTrigger]);
@@ -149,9 +186,14 @@ export function AiCopilotDrawer() {
     }
   }
 
-  function handleAppendToEditor(id: string, text: string) {
-    setRawContent(`${rawContent.trimEnd()}\n\n${text}\n`);
-    setInsertedId(id);
+  function handleInsertToEditor(
+    id: string,
+    text: string,
+    mode: "replace_selection" | "append",
+  ) {
+    const clean = extractFinalInsertText(text);
+    insertAtSelection(clean, mode);
+    setInsertedId(`${id}-${mode}`);
     setTimeout(() => setInsertedId(null), 1800);
   }
 
@@ -160,6 +202,7 @@ export function AiCopilotDrawer() {
     action: AiActionType;
     prompt: string;
     icon: typeof Lightbulb;
+    autoInsert?: boolean;
   }> =
     context.kind === "question"
       ? [
@@ -184,26 +227,60 @@ export function AiCopilotDrawer() {
             icon: GitBranch,
           },
         ]
-      : [
-          {
-            label: "提炼考点摘要",
-            action: "summarize_note",
-            prompt: "请帮我提炼当前笔记的核心定理、适用条件、坑点与推荐标签。",
-            icon: Sparkles,
-          },
-          {
-            label: "生成 Mermaid 图谱",
-            action: "generate_mermaid",
-            prompt: "请将当前内容整理成一个清晰易懂的 Mermaid 知识流程图。",
-            icon: GitBranch,
-          },
-          {
-            label: "AI 智能出题",
-            action: "generate_question",
-            prompt: "请基于当前笔记内容，命制一道高质量的强化/压轴练习题（输出标准题库 Markdown）。",
-            icon: FilePlus2,
-          },
-        ];
+      : context.kind === "editor"
+        ? [
+            {
+              label: "续写并插入光标",
+              action: "editor_continue",
+              prompt: "请紧接光标前文继续推导或补充接下来的核心内容。",
+              icon: PenLine,
+              autoInsert: true,
+            },
+            {
+              label: selection.selectedText ? "润色并替换选中" : "补充严谨推导",
+              action: selection.selectedText ? "editor_rewrite" : "editor_continue",
+              prompt: selection.selectedText
+                ? "请润色并完善选中文本的公式与逻辑表达。"
+                : "请补充关键推导步骤与易错提示。",
+              icon: Sparkles,
+              autoInsert: true,
+            },
+            {
+              label: "生成 Mermaid 并插入",
+              action: "generate_mermaid",
+              prompt: "请基于当前内容生成一个清晰的 Mermaid 流程图代码块。",
+              icon: GitBranch,
+              autoInsert: true,
+            },
+            {
+              label: "AI 智能出题",
+              action: "generate_question",
+              prompt: "请基于当前笔记内容，命制一道高质量的强化/压轴练习题（输出标准题库 Markdown）。",
+              icon: FilePlus2,
+            },
+          ]
+        : [
+            {
+              label: "提炼考点摘要",
+              action: "summarize_note",
+              prompt: "请帮我提炼当前笔记的核心定理、适用条件、坑点与推荐标签。",
+              icon: Sparkles,
+            },
+            {
+              label: "生成 Mermaid 图谱",
+              action: "generate_mermaid",
+              prompt: "请将当前内容整理成一个清晰易懂的 Mermaid 知识流程图。",
+              icon: GitBranch,
+            },
+            {
+              label: "AI 智能出题",
+              action: "generate_question",
+              prompt: "请基于当前笔记内容，命制一道高质量的强化/压轴练习题（输出标准题库 Markdown）。",
+              icon: FilePlus2,
+            },
+          ];
+
+  const hasSelection = Boolean(selection.selectedText.trim());
 
   return (
     <>
@@ -263,7 +340,7 @@ export function AiCopilotDrawer() {
                   key={chip.label}
                   type="button"
                   disabled={streaming}
-                  onClick={() => void sendPrompt(chip.action, chip.prompt)}
+                  onClick={() => void sendPrompt(chip.action, chip.prompt, chip.autoInsert)}
                   className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:border-blue-400 hover:text-blue-600 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
                 >
                   <Icon className="h-3 w-3" />
@@ -273,13 +350,32 @@ export function AiCopilotDrawer() {
             })}
           </div>
 
+          {autoInsertedTip && (
+            <div className="flex items-center justify-between border-b border-emerald-200 bg-emerald-50 px-4 py-2 text-xs text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-300">
+              <span>已自动插入到编辑器光标位置</span>
+              {lastAiUndoSnapshot !== null && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    undoLastAiInsert();
+                    setAutoInsertedTip(false);
+                  }}
+                  className="inline-flex items-center gap-1 rounded border border-emerald-300 bg-white px-2 py-0.5 text-[11px] font-medium text-emerald-700 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-300"
+                >
+                  <Undo2 className="h-3 w-3" />
+                  <span>撤回本次插入</span>
+                </button>
+              )}
+            </div>
+          )}
+
           {/* Messages */}
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
             {messages.length === 0 ? (
               <div className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs leading-relaxed text-slate-500 dark:border-slate-800">
                 点击上方快捷指令，或直接输入你的数学推导疑问、408 算法问题、错题卡点。
                 <br />
-                切换 <strong>DeepSeek-R1</strong> 可展示完整链式推理过程。
+                在编辑器中按 <strong>Ctrl+K</strong> 可直接呼出 AI 并将结果插入光标处。
               </div>
             ) : (
               messages.map((msg) => {
@@ -332,12 +428,31 @@ export function AiCopilotDrawer() {
 
                         <button
                           type="button"
-                          onClick={() => handleAppendToEditor(msg.id, msg.content)}
+                          onClick={() =>
+                            handleInsertToEditor(msg.id, msg.content, "replace_selection")
+                          }
+                          className="inline-flex items-center gap-1 rounded border border-blue-200 bg-blue-50 px-2 py-0.5 font-medium text-blue-700 hover:bg-blue-100 dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-300"
+                        >
+                          <CornerDownLeft className="h-3 w-3" />
+                          <span>
+                            {insertedId === `${msg.id}-replace_selection`
+                              ? "已插入文档"
+                              : hasSelection
+                                ? "替换选中文本"
+                                : "插入光标处"}
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleInsertToEditor(msg.id, msg.content, "append")
+                          }
                           className="inline-flex items-center gap-1 rounded border border-slate-200 px-2 py-0.5 text-slate-500 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-400"
                         >
                           <FilePlus2 className="h-3 w-3" />
                           <span>
-                            {insertedId === msg.id ? "已追加到编辑器草稿" : "追加到编辑器"}
+                            {insertedId === `${msg.id}-append` ? "已追加到文末" : "追加文末"}
                           </span>
                         </button>
 
@@ -345,10 +460,10 @@ export function AiCopilotDrawer() {
                           <button
                             type="button"
                             onClick={() => openQuestionVerifier(questionCandidate)}
-                            className="inline-flex items-center gap-1 rounded border border-blue-200 bg-blue-50 px-2 py-0.5 font-medium text-blue-700 hover:bg-blue-100 dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-300"
+                            className="inline-flex items-center gap-1 rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-medium text-emerald-700 hover:bg-emerald-100 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-300"
                           >
                             <Sparkles className="h-3 w-3" />
-                            <span>导入题库校对台（人工核验）</span>
+                            <span>导入题库校对台</span>
                           </button>
                         )}
                       </div>
@@ -417,7 +532,6 @@ export function AiCopilotDrawer() {
         </div>
       )}
 
-      {/* AI-Generated Question Verification Modal */}
       {verifiedQuestionDraft !== null && (
         <QuestionCreatorModal
           open={true}

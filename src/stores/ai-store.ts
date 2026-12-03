@@ -11,6 +11,7 @@ export interface UiChatMessage extends AiChatMessage {
 interface PendingTrigger {
   action: AiActionType;
   prompt: string;
+  autoInsert?: boolean;
 }
 
 interface AiState {
@@ -28,6 +29,7 @@ interface AiState {
     context: AiContextPayload,
     action: AiActionType,
     prompt: string,
+    options?: { autoInsert?: boolean },
   ) => void;
   consumePendingTrigger: () => void;
   addMessage: (msg: UiChatMessage) => void;
@@ -52,11 +54,15 @@ export const useAiStore = create<AiState>((set) => ({
   closeDrawer: () => set({ open: false }),
   setContext: (context) => set({ context }),
   setModel: (model) => set({ model }),
-  triggerAction: (context, action, prompt) =>
+  triggerAction: (context, action, prompt, options) =>
     set({
       open: true,
       context,
-      pendingTrigger: { action, prompt },
+      pendingTrigger: {
+        action,
+        prompt,
+        autoInsert: options?.autoInsert,
+      },
     }),
   consumePendingTrigger: () => set({ pendingTrigger: null }),
   addMessage: (msg) =>
