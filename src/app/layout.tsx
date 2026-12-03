@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { AiCopilotDrawer } from "@/components/ai/ai-copilot-drawer";
+import { TopNav } from "@/components/layout/top-nav";
 import { QueryProvider } from "@/components/providers/query-provider";
 import "./globals.css";
 
@@ -12,7 +14,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="zh-CN">
       <body className="min-h-screen antialiased">
-        <QueryProvider>{children}</QueryProvider>
+        <QueryProvider>
+          <TopNav />
+          {children}
+          <AiCopilotDrawer />
+        </QueryProvider>
       </body>
     </html>
   );

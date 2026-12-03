@@ -1,0 +1,171 @@
+import { eq } from "drizzle-orm";
+import { NextRequest, NextResponse } from "next/server";
+import { getDb } from "@/db";
+import { articles, courses } from "@/db/schema";
+import { extractMarkdownSummary } from "@/lib/content-helpers";
+import {
+  computeContentHash,
+  type DocumentMetadata,
+  parseMarkdownDocument,
+  serializeMarkdownDocument,
+} from "@/lib/markdown";
+
+type RouteContext = {
+  params: Promise<{ id: string }>;
+};
+
+export async function GET(_request: NextRequest, context: RouteContext) {
+  try {
+    const { id } = await context.params;
+    const articleId = Number(id);
+    if (!Number.isInteger(articleId) || articleId <= 0) {
+      return NextResponse.json({ error: "无效的笔记 ID" }, { status: 400 });
+    }
+
+    const db = getDb();
+    const [row] = await db
+      .select({
+        id: articles.id,
+        slug: articles.slug,
+        courseId: articles.courseId,
+        chapter: articles.chapter,
+        title: articles.title,
+        summary: articles.summary,
+        contentMd: articles.contentMd,
+        frontmatter: articles.frontmatter,
+        tags: articles.tags,
+        difficulty: articles.difficulty,
+        sortOrder: articles.sortOrder,
+        contentHash: articles.contentHash,
+        isCompleted: articles.isCompleted,
+        updatedAt: articles.updatedAt,
+        courseTitle: courses.title,
+        courseSubject: courses.subject,
+        courseStage: courses.stage,
+      })
+      .from(articles)
+      .leftJoin(courses, eq(articles.courseId, courses.id))
+      .where(eq(articles.id, articleId))
+      .limit(1);
+
+    if (!row) {
+      return NextResponse.json({ error: "笔记不存在" }, { status: 404 });
+    }
+
+    const meta: DocumentMetadata = {
+      ...(row.frontmatter ?? {}),
+      title: row.title,
+      type:
+        row.frontmatter?.type === "course" || row.frontmatter?.type === "question"
+          ? row.frontmatter.type
+          : "note",
+      subject:
+        typeof row.frontmatter?.subject === "string"
+          ? row.frontmatter.subject
+          : row.courseSubject || "高等数学",
+      stage:
+        typeof row.frontmatter?.stage === "string"
+          ? row.frontmatter.stage
+          : row.courseStage || "强化",
+      chapter: row.chapter || "",
+      difficulty:
+        row.difficulty === "easy" || row.difficulty === "hard" ? row.difficulty : "medium",
+      tags: row.tags ?? [],
+    };
+
+    const rawContent = serializeMarkdownDocument(meta, row.contentMd);
+
+    return NextResponse.json({
+      article: {
+        ...row,
+        rawContent,
+      },
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Failed to fetch article";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}
+
+export async function PATCH(request: NextRequest, context: RouteContext) {
+  try {
+    const { id } = await context.params;
+    const articleId = Number(id);
+    if (!Number.isInteger(articleId) || articleId <= 0) {
+      return NextResponse.json({ error: "无效的笔记 ID" }, { status: 400 });
+    }
+
+    const payload = (await request.json()) as {
+      rawContent?: string;
+      courseId?: number | null;
+      isCompleted?: boolean;
+    };
+
+    const updates: Partial<typeof articles.$inferInsert> = {
+      updatedAt: new Date(),
+    };
+
+    if (typeof payload.rawContent === "string") {
+      const parsed = parseMarkdownDocument(payload.rawContent);
+      const bodyMd = parsed.body.trim();
+      updates.title = parsed.metadata.title.trim() || "未命名理工科笔记";
+      updates.chapter = parsed.metadata.chapter || "";
+      updates.summary = extractMarkdownSummary(bodyMd);
+      updates.contentMd = bodyMd;
+      updates.frontmatter = parsed.metadata;
+      updates.tags = parsed.metadata.tags;
+      updates.difficulty = parsed.metadata.difficulty;
+      updates.sortOrder = typeof parsed.metadata.order === "number" ? parsed.metadata.order : 0;
+      updates.contentHash = computeContentHash(payload.rawContent);
+    }
+
+    if (payload.courseId !== undefined) {
+      updates.courseId = payload.courseId;
+    }
+
+    if (typeof payload.isCompleted === "boolean") {
+      updates.isCompleted = payload.isCompleted;
+    }
+
+    const db = getDb();
+    const [updated] = await db
+      .update(articles)
+      .set(updates)
+      .where(eq(articles.id, articleId))
+      .returning();
+
+    if (!updated) {
+      return NextResponse.json({ error: "笔记不存在" }, { status: 404 });
+    }
+
+    return NextResponse.json({ article: updated });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Failed to update article";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}
+
+export async function DELETE(_request: NextRequest, context: RouteContext) {
+  try {
+    const { id } = await context.params;
+    const articleId = Number(id);
+    if (!Number.isInteger(articleId) || articleId <= 0) {
+      return NextResponse.json({ error: "无效的笔记 ID" }, { status: 400 });
+    }
+
+    const db = getDb();
+    const [deleted] = await db
+      .delete(articles)
+      .where(eq(articles.id, articleId))
+      .returning();
+
+    if (!deleted) {
+      return NextResponse.json({ error: "笔记不存在" }, { status: 404 });
+    }
+
+    return NextResponse.json({ ok: true, id: articleId });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Failed to delete article";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}

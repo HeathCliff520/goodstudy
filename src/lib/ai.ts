@@ -1,0 +1,206 @@
+export type AiActionType =
+  | "chat"
+  | "hint"
+  | "check_steps"
+  | "multi_solution"
+  | "summarize_note"
+  | "generate_mermaid"
+  | "generate_question";
+
+export interface AiContextPayload {
+  kind: "question" | "article" | "editor" | "general";
+  title?: string;
+  subject?: string;
+  questionType?: string;
+  stemMd?: string;
+  solutionsMd?: string;
+  userDraft?: string;
+  articleContent?: string;
+}
+
+export interface AiChatMessage {
+  role: "user" | "assistant";
+  content: string;
+}
+
+export function getAiConfig() {
+  const apiKey = process.env.AI_API_KEY?.trim() || "";
+  const baseUrl = (process.env.AI_BASE_URL?.trim() || "https://api.deepseek.com/v1").replace(
+    /\/+$/,
+    "",
+  );
+  const model = process.env.AI_MODEL?.trim() || "deepseek-chat";
+  return { apiKey, baseUrl, model };
+}
+
+export function buildSystemPrompt(action: AiActionType, context?: AiContextPayload): string {
+  const baseRole = [
+    "你是 GoodStudy 的理工科考研（面向冲击清北研究生的高水准数学、408 计算机及理工专业课）AI 助教。",
+    "回答必须逻辑严谨、符号规范。所有数学公式请统一使用 `$...$`（行内）与 `$$...$$`（独立公式块），流程图使用 ```mermaid 代码块，代码使用明确语言标记的代码块。",
+    "如果遇到不确定的数值结论或条件缺失，明确指出前提假设，绝不编造错误推导。",
+  ].join("\n");
+
+  const actionInstruction: Record<AiActionType, string> = {
+    chat: "结合提供的题目或笔记上下文，解答用户的理工科追问。",
+    hint: [
+      "当前任务：【苏格拉底式卡点提示】。",
+      "严格要求：不要直接给出完整解题过程或最终答案！只指出切入角度、需要联想的核心定理/构造思路或第一步变形提示，保留用户的独立推导空间。",
+    ].join("\n"),
+    check_steps: [
+      "当前任务：【分步推导纠错】。",
+      "请逐行核查用户的草稿思路或推导步骤：1) 肯定正确的方向；2) 精确指出哪一步存在逻辑跳跃、隐含条件遗漏（如连续性、可导性、正定性、分母非零、边界越界）或计算失误；3) 给出下一步修正建议。",
+    ].join("\n"),
+    multi_solution: [
+      "当前任务：【一题多解与清北压轴拓展】。",
+      "请提供至少两种不同切入点的解法（例如通法 vs 巧解/几何直观，或暴力 vs 最优复杂度算法），并补充 1-2 个考研高频变式考法或反例陷阱。",
+    ].join("\n"),
+    summarize_note: [
+      "当前任务：【笔记提炼与考点梳理】。",
+      "请提炼当前笔记的核心定理/结论清单、适用条件与常见坑点，并推荐 3-5 个精准考点标签。",
+    ].join("\n"),
+    generate_mermaid: [
+      "当前任务：【生成 Mermaid 知识图谱 / 解题决策树】。",
+      "请基于当前笔记或题目，输出一个清晰可渲染的 ```mermaid flowchart TD``` 代码块，节点文本用双引号包裹（如 `A[\"判断极限类型\"]`），避免语法错误。",
+    ].join("\n"),
+    generate_question: [
+      "当前任务：【生成标准题库 Markdown（供人工数学核验后入库）】。",
+      "请基于给定笔记内容，命制一道高质量的理工科考研强化/压轴题，并严格只输出一个完整的可直接入库的 Markdown 代码块（包含 YAML Frontmatter、`<!-- solution: 解法一 -->` 与 `<!-- pitfalls -->`），Frontmatter 须包含 `type`（single_choice/multiple_choice/fill_blank/calculation/proof/algorithm）、`subject`、`source`、`difficulty`、`tags`，若是客观题须包含 `options` 与 `answer`，若是主观大题须包含 `rubric` 评分步骤。",
+    ].join("\n"),
+  };
+
+  const contextLines: string[] = [];
+  if (context) {
+    if (context.subject) contextLines.push(`学科：${context.subject}`);
+    if (context.title) contextLines.push(`标题：${context.title}`);
+    if (context.questionType) contextLines.push(`题型：${context.questionType}`);
+    if (context.stemMd) contextLines.push(`题干：\n${context.stemMd}`);
+    if (context.userDraft) contextLines.push(`用户当前草稿/思路：\n${context.userDraft}`);
+    if (context.solutionsMd && action !== "hint") {
+      contextLines.push(`已有参考解析（供对照）：\n${context.solutionsMd}`);
+    }
+    if (context.articleContent) {
+      contextLines.push(`笔记正文（截取）：\n${context.articleContent.slice(0, 6000)}`);
+    }
+  }
+
+  return [
+    baseRole,
+    "",
+    actionInstruction[action],
+    contextLines.length > 0 ? `\n--- 上下文信息 ---\n${contextLines.join("\n\n")}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
+/**
+ * Calls an OpenAI/DeepSeek-compatible chat completions endpoint with SSE streaming
+ * and emits clean UTF-8 text chunks (supporting both reasoning_content and content).
+ */
+export async function streamAiChat(params: {
+  action: AiActionType;
+  messages: AiChatMessage[];
+  context?: AiContextPayload;
+  modelOverride?: string;
+  signal?: AbortSignal;
+}): Promise<ReadableStream<Uint8Array>> {
+  const { apiKey, baseUrl, model: defaultModel } = getAiConfig();
+  if (!apiKey) {
+    throw new Error("服务端未配置 AI_API_KEY，请在 .env 中设置后重启服务。");
+  }
+
+  const chosenModel = params.modelOverride?.trim() || defaultModel;
+  const systemPrompt = buildSystemPrompt(params.action, params.context);
+
+  const response = await fetch(`${baseUrl}/chat/completions`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${apiKey}`,
+    },
+    signal: params.signal,
+    body: JSON.stringify({
+      model: chosenModel,
+      stream: true,
+      messages: [
+        { role: "system", content: systemPrompt },
+        ...params.messages,
+      ],
+    }),
+  });
+
+  if (!response.ok || !response.body) {
+    const errText = await response.text().catch(() => "");
+    throw new Error(`AI 服务请求失败 (${response.status}): ${errText || response.statusText}`);
+  }
+
+  const encoder = new TextEncoder();
+  const decoder = new TextDecoder();
+  const upstreamReader = response.body.getReader();
+
+  return new ReadableStream<Uint8Array>({
+    async start(controller) {
+      let buffer = "";
+      let emittedReasoningHeader = false;
+      let emittedAnswerHeader = false;
+
+      try {
+        while (true) {
+          const { value, done } = await upstreamReader.read();
+          if (done) break;
+
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split(/\r?\n/);
+          buffer = lines.pop() ?? "";
+
+          for (const rawLine of lines) {
+            const line = rawLine.trim();
+            if (!line.startsWith("data:")) continue;
+            const dataStr = line.slice(5).trim();
+            if (!dataStr || dataStr === "[DONE]") continue;
+
+            try {
+              const json = JSON.parse(dataStr) as {
+                choices?: Array<{
+                  delta?: {
+                    content?: string | null;
+                    reasoning_content?: string | null;
+                  };
+                }>;
+              };
+              const delta = json.choices?.[0]?.delta;
+              if (!delta) continue;
+
+              if (delta.reasoning_content) {
+                if (!emittedReasoningHeader) {
+                  controller.enqueue(encoder.encode("> **深度推理过程**\n> "));
+                  emittedReasoningHeader = true;
+                }
+                const formatted = delta.reasoning_content.replace(/\n/g, "\n> ");
+                controller.enqueue(encoder.encode(formatted));
+              }
+
+              if (delta.content) {
+                if (emittedReasoningHeader && !emittedAnswerHeader) {
+                  controller.enqueue(encoder.encode("\n\n---\n\n"));
+                  emittedAnswerHeader = true;
+                }
+                controller.enqueue(encoder.encode(delta.content));
+              }
+            } catch {
+              // Ignore partial or keepalive SSE comments
+            }
+          }
+        }
+        controller.close();
+      } catch (err) {
+        controller.error(err);
+      } finally {
+        upstreamReader.releaseLock();
+      }
+    },
+    cancel() {
+      upstreamReader.cancel().catch(() => {});
+    },
+  });
+}
