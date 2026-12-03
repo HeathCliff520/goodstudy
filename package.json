@@ -1,0 +1,53 @@
+{
+  "name": "goodstudy",
+  "version": "1.0.0",
+  "description": "一个基于 **Next.js (App Router)** 与**纯文本（Markdown）**构建的**理工科个人知识库与高强度刷题冲刺平台**，围绕**冲击清北研究生（考研数学 / 408 或理工科专业课 / 公共课）**场景深度定制，内置**网页端在线编辑器**与 **AI 助教**。",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build --webpack",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "db:generate": "drizzle-kit generate",
+    "db:push": "drizzle-kit push",
+    "db:studio": "drizzle-kit studio"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/HeathCliff520/goodstudy.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/HeathCliff520/goodstudy/issues"
+  },
+  "homepage": "https://github.com/HeathCliff520/goodstudy#readme",
+  "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
+    "@tanstack/react-query": "^5.108.4",
+    "drizzle-orm": "^0.45.4",
+    "gray-matter": "^4.0.3",
+    "katex": "^0.19.1",
+    "lucide-react": "^1.87.0",
+    "mermaid": "^12.4.1",
+    "next": "^16.5.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-markdown": "^10.1.0",
+    "rehype-katex": "^7.0.1",
+    "remark-gfm": "^4.0.1",
+    "remark-math": "^6.0.0",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "drizzle-kit": "^0.31.11",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}
