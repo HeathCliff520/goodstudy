@@ -20,6 +20,8 @@ export interface AiContextPayload {
   articleContent?: string;
   selectedText?: string;
   cursorBeforeText?: string;
+  cursorHeadingLevel?: number;
+  headingOutline?: string[];
 }
 
 export interface AiChatMessage {
@@ -72,7 +74,8 @@ export function buildSystemPrompt(action: AiActionType, context?: AiContextPaylo
     ].join("\n"),
     editor_continue: [
       "当前任务：【编辑器光标处直接续写 / 插入内容】。",
-      "严格要求：你输出的内容将被直接插入用户的 Markdown 文档光标处。请直接输出干净的 Markdown 正文（数学公式用 `$...$` / `$$...$$`，流程图用 ```mermaid 代码块），不要输出寒暄、开场白、结尾总结，也不要重复光标前的原文，不要把整段回答包在 ```markdown 代码块里。",
+      "严格要求：你输出的内容将被直接插入用户的 Markdown 文档光标处。请直接输出干净的 Markdown 正文（数学公式用 `$...$` / `$$...$$`，无序列表统一用 `- `，流程图用 ```mermaid 代码块），不要输出寒暄、开场白、结尾总结，也不要重复光标前的原文，不要把整段回答包在 ```markdown 代码块里。",
+      "层级约束：正文主标题（如有）不要重复文档 title；若处于某级标题之下，请顺延下一级标题，超过 6 级（######）的深层推导请用 `**小标题**` 或列表表达，禁止出现 7 个以上 `#`。",
     ].join("\n"),
     editor_rewrite: [
       "当前任务：【编辑器选中内容改写 / 补全 / 转 LaTeX】。",
@@ -92,6 +95,19 @@ export function buildSystemPrompt(action: AiActionType, context?: AiContextPaylo
     }
     if (context.articleContent) {
       contextLines.push(`笔记正文（截取）：\n${context.articleContent.slice(0, 6000)}`);
+    }
+    if (context.headingOutline && context.headingOutline.length > 0) {
+      contextLines.push(`文档现有标题大纲：\n${context.headingOutline.join("\n")}`);
+    }
+    if (typeof context.cursorHeadingLevel === "number") {
+      const remain = Math.max(0, 6 - context.cursorHeadingLevel);
+      const nextHint =
+        context.cursorHeadingLevel < 6
+          ? `子标题请从 ${"#".repeat(context.cursorHeadingLevel + 1)} 开始（剩余可用标题层级 ${remain} 级），更深层请改用加粗小标题`
+          : "当前已达 6 级标题上限，任何更深层小节必须使用 `**加粗小标题**` 或列表";
+      contextLines.push(
+        `光标所处标题层级：第 ${context.cursorHeadingLevel} 级（${nextHint}）`,
+      );
     }
     if (context.cursorBeforeText) {
       contextLines.push(`光标前文（紧邻插入位置）：\n${context.cursorBeforeText.slice(-1500)}`);

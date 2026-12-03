@@ -1,6 +1,12 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { STEM_TEMPLATES } from "@/components/editor/latex-snippets";
+import { parseMarkdownDocument } from "@/lib/markdown";
+import {
+  getHeadingContextAtCursor,
+  normalizeFullMarkdownDocument,
+  normalizeMarkdownBody,
+} from "@/lib/markdown-normalizer";
 
 export type EditorViewMode = "split" | "edit" | "preview";
 
@@ -27,6 +33,7 @@ interface EditorState {
     text: string,
     mode?: "replace_selection" | "append",
   ) => number;
+  formatDocument: () => boolean;
   undoLastAiInsert: () => void;
 }
 
@@ -49,11 +56,20 @@ export const useEditorStore = create<EditorState>()(
       setSelection: (selection) => set({ selection }),
       insertAtSelection: (text, mode = "replace_selection") => {
         const { rawContent, selection } = get();
-        const cleanText = text.trim();
-        if (!cleanText) return selection.end;
+        const trimmedRaw = text.trim();
+        if (!trimmedRaw) return selection.end;
+
+        const parsedFull = parseMarkdownDocument(rawContent);
 
         if (mode === "append") {
-          const next = `${rawContent.trimEnd()}\n\n${cleanText}\n`;
+          const { currentHeadingLevel } = getHeadingContextAtCursor(
+            parsedFull.body,
+            parsedFull.body,
+          );
+          const alignedText = normalizeMarkdownBody(trimmedRaw, {
+            anchorLevel: currentHeadingLevel,
+          });
+          const next = `${rawContent.trimEnd()}\n\n${alignedText}\n`;
           set({
             lastAiUndoSnapshot: rawContent,
             rawContent: next,
@@ -67,11 +83,20 @@ export const useEditorStore = create<EditorState>()(
         const before = rawContent.slice(0, start);
         const after = rawContent.slice(end);
 
-        // Add tidy spacing if inserting at cursor inside non-empty text
+        // Compute active heading depth before cursor so inserted headings nest safely (with H6+ overflow degradation)
+        const parsedBefore = parseMarkdownDocument(before);
+        const { currentHeadingLevel } = getHeadingContextAtCursor(
+          parsedFull.body,
+          parsedBefore.body,
+        );
+        const alignedText = normalizeMarkdownBody(trimmedRaw, {
+          anchorLevel: currentHeadingLevel,
+        });
+
         const needsLeadingNewline =
-          start === end && before.length > 0 && !before.endsWith("\n") && cleanText.includes("\n");
+          start === end && before.length > 0 && !before.endsWith("\n") && alignedText.includes("\n");
         const prefix = needsLeadingNewline ? "\n" : "";
-        const inserted = `${prefix}${cleanText}`;
+        const inserted = `${prefix}${alignedText}`;
         const next = `${before}${inserted}${after}`;
         const nextPos = start + inserted.length;
 
@@ -81,6 +106,16 @@ export const useEditorStore = create<EditorState>()(
           selection: { start: nextPos, end: nextPos, selectedText: "" },
         });
         return nextPos;
+      },
+      formatDocument: () => {
+        const { rawContent } = get();
+        const { rawMd, changed } = normalizeFullMarkdownDocument(rawContent);
+        if (!changed) return false;
+        set({
+          lastAiUndoSnapshot: rawContent,
+          rawContent: rawMd,
+        });
+        return true;
       },
       undoLastAiInsert: () => {
         const { lastAiUndoSnapshot } = get();

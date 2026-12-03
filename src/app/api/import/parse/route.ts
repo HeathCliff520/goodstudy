@@ -19,7 +19,12 @@ import type {
   StagedImportItem,
   TabularColumnMapping,
 } from "@/lib/importers/types";
-import { computeContentHash, serializeMarkdownDocument } from "@/lib/markdown";
+import { computeContentHash, parseMarkdownDocument, serializeMarkdownDocument } from "@/lib/markdown";
+import {
+  normalizeFullMarkdownDocument,
+  normalizeMarkdownBody,
+  normalizeSubjectAlias,
+} from "@/lib/markdown-normalizer";
 
 async function annotateDuplicates(items: StagedImportItem[]): Promise<StagedImportItem[]> {
   if (items.length === 0) return items;
@@ -204,7 +209,33 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const annotated = await annotateDuplicates(stagedItems);
+    const normalizedStaged = stagedItems.map((item) => {
+      if (item.targetKind === "article") {
+        const norm = normalizeFullMarkdownDocument(item.rawMd);
+        const parsed = parseMarkdownDocument(norm.rawMd);
+        return {
+          ...item,
+          title: parsed.metadata.title,
+          subject: parsed.metadata.subject,
+          tags: parsed.metadata.tags,
+          rawMd: norm.rawMd,
+          contentHash: norm.contentHash,
+        };
+      }
+
+      const parsed = parseMarkdownDocument(item.rawMd);
+      const subject = normalizeSubjectAlias(parsed.metadata.subject || item.subject);
+      const body = normalizeMarkdownBody(parsed.body, { anchorLevel: 0 });
+      const rawMd = serializeMarkdownDocument({ ...parsed.metadata, subject }, body);
+      return {
+        ...item,
+        subject,
+        rawMd,
+        contentHash: computeContentHash(rawMd),
+      };
+    });
+
+    const annotated = await annotateDuplicates(normalizedStaged);
     return NextResponse.json({
       kind: "staged",
       items: annotated,

@@ -18,6 +18,7 @@ import {
   Sparkles,
   Undo2,
   Upload,
+  Wand2,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -35,6 +36,7 @@ import {
   parseMarkdownDocument,
   serializeMarkdownDocument,
 } from "@/lib/markdown";
+import { getHeadingContextAtCursor } from "@/lib/markdown-normalizer";
 import { useAiStore } from "@/stores/ai-store";
 import { type EditorViewMode, useEditorStore } from "@/stores/editor-store";
 import { FrontmatterPanel } from "./frontmatter-panel";
@@ -68,6 +70,7 @@ export function MarkdownEditor({
     loadTemplate,
     markSaved,
     setSelection,
+    formatDocument,
     undoLastAiInsert,
   } = useEditorStore();
 
@@ -119,6 +122,11 @@ export function MarkdownEditor({
   const parsedNow = useMemo(() => parseMarkdownDocument(rawContent), [rawContent]);
   const parsedPreview = useMemo(() => parseMarkdownDocument(debouncedRaw), [debouncedRaw]);
   const lineCount = useMemo(() => rawContent.split(/\r?\n/).length, [rawContent]);
+  const headingContext = useMemo(() => {
+    const beforeCursor = rawContent.slice(0, selection.start);
+    const parsedBefore = parseMarkdownDocument(beforeCursor);
+    return getHeadingContextAtCursor(parsedNow.body, parsedBefore.body);
+  }, [rawContent, selection.start, parsedNow.body]);
 
   function syncSelectionFromTextarea(target?: HTMLTextAreaElement | null) {
     const el = target ?? textareaRef.current;
@@ -146,6 +154,8 @@ export function MarkdownEditor({
     const end = textarea ? textarea.selectionEnd : selection.end;
     const selectedText = rawContent.slice(start, end);
     const cursorBeforeText = rawContent.slice(0, start);
+    const parsedBefore = parseMarkdownDocument(cursorBeforeText);
+    const hCtx = getHeadingContextAtCursor(parsedNow.body, parsedBefore.body);
 
     setSelection({ start, end, selectedText });
 
@@ -157,6 +167,8 @@ export function MarkdownEditor({
         articleContent: parsedNow.body,
         selectedText: selectedText || undefined,
         cursorBeforeText: cursorBeforeText || undefined,
+        cursorHeadingLevel: hCtx.currentHeadingLevel,
+        headingOutline: hCtx.outline,
       },
       action,
       prompt,
@@ -165,6 +177,15 @@ export function MarkdownEditor({
 
     setInlineAiOpen(false);
     setInlineAiPrompt("");
+  }
+
+  function handleFormatDocument() {
+    const changed = formatDocument();
+    setSaveNotice({
+      type: "ok",
+      text: changed ? "已统一格式与标题层级（可撤回）" : "当前格式与层级已符合规范",
+    });
+    setTimeout(() => setSaveNotice(null), 2500);
   }
 
   function handleMetadataChange(nextMeta: DocumentMetadata) {
@@ -428,6 +449,16 @@ export function MarkdownEditor({
 
           <button
             type="button"
+            onClick={handleFormatDocument}
+            title="统一标题层级（H1起步保留6级深度）、公式定界符与列表格式"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-900"
+          >
+            <Wand2 className="h-3.5 w-3.5" />
+            <span>规范格式</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => fileInputRef.current?.click()}
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-900"
           >
@@ -646,7 +677,10 @@ export function MarkdownEditor({
                   : "草稿自动本地暂存 · Ctrl+K 呼出 AI 直接插入"}
               </span>
               <span>
-                第 {currentCursorLine} 行 · 共 {lineCount} 行 · {rawContent.length} 字符
+                {headingContext.currentHeadingLevel > 0
+                  ? `H${headingContext.currentHeadingLevel}（余 ${headingContext.remainingHeadingDepth} 级）`
+                  : "正文顶层（余 6 级）"}{" "}
+                · 第 {currentCursorLine}/{lineCount} 行 · {rawContent.length} 字符
               </span>
             </div>
           </div>

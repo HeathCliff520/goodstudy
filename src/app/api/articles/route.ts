@@ -3,7 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/db";
 import { articles, courses } from "@/db/schema";
 import { extractMarkdownSummary, slugifyTitle } from "@/lib/content-helpers";
-import { computeContentHash, parseMarkdownDocument } from "@/lib/markdown";
+import { parseMarkdownDocument } from "@/lib/markdown";
+import { normalizeFullMarkdownDocument } from "@/lib/markdown-normalizer";
 
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 50;
@@ -160,12 +161,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const parsed = parseMarkdownDocument(rawContent);
+    const normalized = normalizeFullMarkdownDocument(rawContent);
+    const parsed = parseMarkdownDocument(normalized.rawMd);
     const title = parsed.metadata.title.trim() || "未命名理工科笔记";
     const bodyMd = parsed.body.trim();
     const summary = extractMarkdownSummary(bodyMd);
     const slug = payload.slug?.trim() || slugifyTitle(title, "note");
-    const contentHash = computeContentHash(rawContent);
+    const contentHash = normalized.contentHash;
 
     const db = getDb();
     const [created] = await db

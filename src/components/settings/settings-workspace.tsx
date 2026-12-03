@@ -1,6 +1,6 @@
 "use client";
 
-import { Archive, Bot, CheckCircle2, Database, Lock, ShieldCheck } from "lucide-react";
+import { Archive, Bot, CheckCircle2, Database, Loader2, Lock, ShieldCheck, Wand2 } from "lucide-react";
 import { useEffect, useState } from "react";
 
 export function SettingsWorkspace() {
@@ -14,6 +14,8 @@ export function SettingsWorkspace() {
     unlocked: boolean;
   } | null>(null);
   const [dbStatus, setDbStatus] = useState<string>("checking");
+  const [normalizing, setNormalizing] = useState(false);
+  const [normalizeResult, setNormalizeResult] = useState<string | null>(null);
 
   useEffect(() => {
     fetch("/api/ai/status")
@@ -35,6 +37,28 @@ export function SettingsWorkspace() {
   async function handleLockNow() {
     await fetch("/api/auth/lock", { method: "DELETE" });
     window.location.href = "/unlock";
+  }
+
+  async function handleNormalizeExisting() {
+    setNormalizing(true);
+    setNormalizeResult(null);
+    try {
+      const res = await fetch("/api/sync/normalize", { method: "POST" });
+      const data = (await res.json()) as {
+        error?: string;
+        scannedCount?: number;
+        updatedCount?: number;
+      };
+      if (!res.ok) {
+        setNormalizeResult(data.error || "规范化失败");
+        return;
+      }
+      setNormalizeResult(
+        `共扫描 ${data.scannedCount ?? 0} 篇笔记，已对齐更新 ${data.updatedCount ?? 0} 篇。`,
+      );
+    } finally {
+      setNormalizing(false);
+    }
   }
 
   return (
@@ -66,6 +90,40 @@ export function SettingsWorkspace() {
             <Archive className="h-3.5 w-3.5" />
             <span>立即导出 .zip</span>
           </a>
+        </div>
+      </section>
+
+      {/* Batch Normalize Existing Notes */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-950">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <Wand2 className="mt-0.5 h-5 w-5 text-blue-600" />
+            <div>
+              <h2 className="text-sm font-semibold">存量笔记格式与层级一键对齐</h2>
+              <p className="mt-0.5 text-xs text-slate-500">
+                扫描库内全部笔记：统一学科命名、去重标题、将正文顶层归一到 `#` 保留 6 级深度冗余，并规范公式与列表格式。
+              </p>
+              {normalizeResult && (
+                <p className="mt-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                  {normalizeResult}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            disabled={normalizing}
+            onClick={() => void handleNormalizeExisting()}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+          >
+            {normalizing ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Wand2 className="h-3.5 w-3.5" />
+            )}
+            <span>{normalizing ? "对齐中..." : "一键规范存量笔记"}</span>
+          </button>
         </div>
       </section>
 

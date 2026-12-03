@@ -4,11 +4,11 @@ import { getDb } from "@/db";
 import { articles, courses } from "@/db/schema";
 import { extractMarkdownSummary } from "@/lib/content-helpers";
 import {
-  computeContentHash,
   type DocumentMetadata,
   parseMarkdownDocument,
   serializeMarkdownDocument,
 } from "@/lib/markdown";
+import { normalizeFullMarkdownDocument } from "@/lib/markdown-normalizer";
 
 type RouteContext = {
   params: Promise<{ id: string }>;
@@ -106,7 +106,8 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     };
 
     if (typeof payload.rawContent === "string") {
-      const parsed = parseMarkdownDocument(payload.rawContent);
+      const normalized = normalizeFullMarkdownDocument(payload.rawContent);
+      const parsed = parseMarkdownDocument(normalized.rawMd);
       const bodyMd = parsed.body.trim();
       updates.title = parsed.metadata.title.trim() || "未命名理工科笔记";
       updates.chapter = parsed.metadata.chapter || "";
@@ -116,7 +117,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       updates.tags = parsed.metadata.tags;
       updates.difficulty = parsed.metadata.difficulty;
       updates.sortOrder = typeof parsed.metadata.order === "number" ? parsed.metadata.order : 0;
-      updates.contentHash = computeContentHash(payload.rawContent);
+      updates.contentHash = normalized.contentHash;
     }
 
     if (payload.courseId !== undefined) {
