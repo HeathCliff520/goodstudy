@@ -30,6 +30,8 @@ export async function GET(request: NextRequest) {
     const questionType = searchParams.get("questionType")?.trim();
     const difficulty = searchParams.get("difficulty")?.trim();
     const tag = searchParams.get("tag")?.trim();
+    const articleSlug = searchParams.get("articleSlug")?.trim();
+    const point = searchParams.get("point")?.trim();
     const mistakeReason = searchParams.get("mistakeReason")?.trim();
     const mode = searchParams.get("mode")?.trim() || "all";
     const cursor = parseCursor(searchParams.get("cursor"));
@@ -48,6 +50,12 @@ export async function GET(request: NextRequest) {
     }
     if (tag) {
       filters.push(sql`${tag} = any(${questions.tags})`);
+    }
+    if (articleSlug) {
+      filters.push(sql`${articleSlug} = any(${questions.relatedArticleSlugs})`);
+    }
+    if (point) {
+      filters.push(eq(questions.relatedPoint, point));
     }
     if (mistakeReason) {
       filters.push(eq(studyRecords.mistakeReason, mistakeReason));
@@ -92,6 +100,7 @@ export async function GET(request: NextRequest) {
         stemMd: questions.stemMd,
         difficulty: questions.difficulty,
         tags: questions.tags,
+        relatedPoint: questions.relatedPoint,
         updatedAt: questions.updatedAt,
         isCorrect: studyRecords.isCorrect,
         isBookmarked: studyRecords.isBookmarked,
@@ -128,6 +137,7 @@ export async function GET(request: NextRequest) {
       stemPreview: extractMarkdownSummary(row.stemMd, 110),
       difficulty: row.difficulty,
       tags: row.tags,
+      relatedPoint: row.relatedPoint || "",
       updatedAt: row.updatedAt,
       studyRecord: {
         isCorrect: row.isCorrect ?? null,
@@ -164,6 +174,7 @@ export async function POST(request: NextRequest) {
       difficulty?: string;
       tags?: string[];
       relatedArticleSlugs?: string[];
+      relatedPoint?: string;
       stemMd?: string;
       optionsJson?: QuestionOption[] | null;
       answerJson?: unknown;
@@ -182,6 +193,7 @@ export async function POST(request: NextRequest) {
       difficulty: string;
       tags: string[];
       relatedArticleSlugs: string[];
+      relatedPoint: string;
       optionsJson: QuestionOption[] | null;
       answerJson: unknown;
       rubricJson: RubricStep[] | null;
@@ -195,6 +207,7 @@ export async function POST(request: NextRequest) {
       const parsed = parseQuestionMarkdown(body.rawMd);
       data = {
         ...parsed,
+        relatedPoint: body.relatedPoint?.trim() || parsed.relatedPoint,
         rawHashSource: body.rawMd,
       };
     } else {
@@ -216,6 +229,7 @@ export async function POST(request: NextRequest) {
         relatedArticleSlugs: Array.isArray(body.relatedArticleSlugs)
           ? body.relatedArticleSlugs
           : [],
+        relatedPoint: body.relatedPoint?.trim() || "",
         optionsJson: body.optionsJson ?? null,
         answerJson: body.answerJson ?? null,
         rubricJson: body.rubricJson ?? null,
@@ -252,6 +266,7 @@ export async function POST(request: NextRequest) {
         difficulty: data.difficulty,
         tags: data.tags,
         relatedArticleSlugs: data.relatedArticleSlugs,
+        relatedPoint: data.relatedPoint,
         contentHash: computeContentHash(data.rawHashSource),
         updatedAt: new Date(),
       })

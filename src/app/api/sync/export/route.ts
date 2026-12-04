@@ -58,6 +58,7 @@ export async function GET() {
         difficulty: q.difficulty,
         tags: q.tags,
         related_notes: q.relatedArticleSlugs.length > 0 ? q.relatedArticleSlugs : undefined,
+        related_point: q.relatedPoint || undefined,
         options: q.optionsJson ?? undefined,
         answer: q.answerJson ?? undefined,
         rubric: q.rubricJson ?? undefined,

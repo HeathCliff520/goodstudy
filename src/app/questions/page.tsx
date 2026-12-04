@@ -12,6 +12,8 @@ function QuestionsRouteInner() {
   const modeParam = searchParams.get("mode") ?? "all";
   const idParam = searchParams.get("id");
   const subjectParam = searchParams.get("subject") ?? "";
+  const articleSlugParam = searchParams.get("articleSlug") ?? "";
+  const pointParam = searchParams.get("point") ?? "";
 
   const initialMode: QuestionMode = VALID_MODES.has(modeParam)
     ? (modeParam as QuestionMode)
@@ -23,6 +25,8 @@ function QuestionsRouteInner() {
       initialMode={initialMode}
       initialQuestionId={qId && Number.isInteger(qId) ? qId : null}
       initialSubject={subjectParam}
+      initialArticleSlug={articleSlugParam}
+      initialPoint={pointParam}
     />
   );
 }

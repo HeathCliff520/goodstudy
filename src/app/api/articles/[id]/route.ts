@@ -1,7 +1,7 @@
-import { eq, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/db";
-import { articles, courses, questions } from "@/db/schema";
+import { articles, courses, questions, studyRecords } from "@/db/schema";
 import { extractMarkdownSummary } from "@/lib/content-helpers";
 import {
   type DocumentMetadata,
@@ -82,10 +82,21 @@ export async function GET(_request: NextRequest, context: RouteContext) {
         subject: questions.subject,
         difficulty: questions.difficulty,
         stemMd: questions.stemMd,
+        relatedPoint: questions.relatedPoint,
+        source: questions.source,
+        isCorrect: studyRecords.isCorrect,
+        wrongCount: studyRecords.wrongCount,
+        mistakeReason: studyRecords.mistakeReason,
+        isBookmarked: studyRecords.isBookmarked,
       })
       .from(questions)
+      .leftJoin(
+        studyRecords,
+        and(eq(studyRecords.targetType, "question"), eq(studyRecords.targetId, questions.id)),
+      )
       .where(sql`${row.slug} = any(${questions.relatedArticleSlugs})`)
-      .limit(10);
+      .orderBy(desc(questions.updatedAt), desc(questions.id))
+      .limit(200);
 
     return NextResponse.json({
       article: {
@@ -96,7 +107,13 @@ export async function GET(_request: NextRequest, context: RouteContext) {
           questionType: q.questionType,
           subject: q.subject,
           difficulty: q.difficulty,
-          stemPreview: extractMarkdownSummary(q.stemMd, 90),
+          stemPreview: extractMarkdownSummary(q.stemMd, 100),
+          relatedPoint: q.relatedPoint || "",
+          source: q.source || "",
+          isCorrect: q.isCorrect ?? null,
+          wrongCount: q.wrongCount ?? 0,
+          mistakeReason: q.mistakeReason ?? null,
+          isBookmarked: q.isBookmarked ?? false,
         })),
       },
     });

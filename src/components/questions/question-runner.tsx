@@ -103,8 +103,9 @@ export function QuestionRunner({
 
   if (!questionId) {
     return (
-      <div className="flex h-full min-h-[420px] flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 p-8 text-center text-sm text-slate-400 dark:border-slate-800">
-        从左侧列表选择一道题目开始刷题与推导训练
+      <div className="flex h-full min-h-[280px] flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 p-6 text-center text-sm text-slate-400 dark:border-slate-800 sm:min-h-[420px] sm:p-8">
+        <span className="hidden lg:inline">从左侧列表选择一道题目开始刷题与推导训练</span>
+        <span className="lg:hidden">点击上方「题目列表与筛选」选择一道题目开始刷题</span>
       </div>
     );
   }
@@ -203,9 +204,9 @@ export function QuestionRunner({
   }
 
   return (
-    <div className="flex flex-col gap-5 rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-950 sm:p-6">
+    <div className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950 sm:gap-5 sm:p-6">
       {/* Header Metadata & Actions */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4 dark:border-slate-800">
+      <div className="flex flex-col gap-3 border-b border-slate-200 pb-4 dark:border-slate-800 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className="rounded-full bg-blue-50 px-2.5 py-0.5 font-medium text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
             {question.subject}
@@ -425,7 +426,7 @@ export function QuestionRunner({
                 value={typeof currentAnswer === "string" ? currentAnswer : ""}
                 onChange={(e) => setDraftAnswer(question.id, e.target.value)}
                 placeholder="输入最终数值或表达式..."
-                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 font-mono text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-900"
+                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 font-mono text-base outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-900 sm:text-sm"
               />
             </div>
           )}
@@ -440,7 +441,7 @@ export function QuestionRunner({
             value={typeof currentAnswer === "string" ? currentAnswer : ""}
             onChange={(e) => setDraftAnswer(question.id, e.target.value)}
             placeholder="先写出辅助函数构造思路、关键边界条件或算法核心逻辑，再对照参考解法踩点自评..."
-            className="w-full rounded-lg border border-slate-200 bg-white p-3 font-mono text-xs leading-relaxed outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-900"
+            className="w-full rounded-lg border border-slate-200 bg-white p-3 font-mono text-sm leading-relaxed outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-900 sm:text-xs"
           />
         </div>
       )}
@@ -506,7 +507,7 @@ export function QuestionRunner({
       {/* Outcome Banner */}
       {localOutcome !== null && (
         <div
-          className={`flex items-center justify-between rounded-lg border px-4 py-2.5 text-xs font-medium ${
+          className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3.5 py-2.5 text-xs font-medium sm:px-4 ${
             localOutcome
               ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300"
               : "border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300"
@@ -514,9 +515,9 @@ export function QuestionRunner({
         >
           <div className="flex items-center gap-2">
             {localOutcome ? (
-              <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
             ) : (
-              <XCircle className="h-4 w-4 text-rose-600" />
+              <XCircle className="h-4 w-4 shrink-0 text-rose-600" />
             )}
             <span>
               {localOutcome
@@ -677,19 +678,19 @@ export function QuestionRunner({
               })}
             </div>
 
-            <div className="flex gap-2">
+            <div className="flex flex-col gap-2 sm:flex-row">
               <textarea
                 rows={2}
                 value={notesMd}
                 onChange={(e) => setNotesMd(e.target.value)}
                 placeholder="写下这道题的卡点反思、替代解法或下次注意细节..."
-                className="flex-1 rounded-lg border border-slate-200 bg-white p-2.5 text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-950"
+                className="flex-1 rounded-lg border border-slate-200 bg-white p-2.5 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-950 sm:text-xs"
               />
               <button
                 type="button"
                 disabled={submitAttempt.isPending}
                 onClick={() => handleSaveMetaOnly()}
-                className="inline-flex shrink-0 items-center gap-1 self-end rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                className="inline-flex w-full shrink-0 items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 sm:w-auto sm:self-end"
               >
                 <Save className="h-3.5 w-3.5" />
                 <span>保存批注</span>

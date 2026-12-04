@@ -43,19 +43,19 @@ export function FrontmatterPanel({
   }
 
   return (
-    <div className="grid gap-3 border-b border-slate-200 bg-slate-50/70 px-4 py-3 text-xs dark:border-slate-800 dark:bg-slate-900/50 sm:grid-cols-2 lg:grid-cols-4">
-      <label className="flex flex-col gap-1 sm:col-span-2">
+    <div className="grid grid-cols-1 gap-2.5 border-b border-slate-200 bg-slate-50/70 px-3 py-3 text-xs dark:border-slate-800 dark:bg-slate-900/50 sm:grid-cols-2 sm:gap-3 sm:px-4 lg:grid-cols-4">
+      <label className="flex min-w-0 flex-col gap-1 sm:col-span-2">
         <span className="font-medium text-slate-600 dark:text-slate-300">标题 (title)</span>
         <input
           type="text"
           value={metadata.title}
           onChange={(e) => updateField("title", e.target.value)}
-          className="rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-950"
+          className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-950"
           placeholder="输入课程讲义、定理或题目标题"
         />
       </label>
 
-      <label className="flex flex-col gap-1">
+      <label className="flex min-w-0 flex-col gap-1">
         <span className="font-medium text-slate-600 dark:text-slate-300">归属课程 (Neon)</span>
         <select
           value={selectedCourseId ?? ""}
@@ -74,7 +74,7 @@ export function FrontmatterPanel({
               }
             }
           }}
-          className="rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-950"
+          className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-950"
         >
           <option value="">未归属课程（独立笔记）</option>
           {courses.map((course) => (
@@ -85,13 +85,13 @@ export function FrontmatterPanel({
         </select>
       </label>
 
-      <div className="grid grid-cols-3 gap-2">
-        <label className="flex flex-col gap-1">
+      <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
+        <label className="flex min-w-0 flex-col gap-1">
           <span className="font-medium text-slate-600 dark:text-slate-300">类型</span>
           <select
             value={metadata.type}
             onChange={(e) => updateField("type", e.target.value as ContentType)}
-            className="rounded-md border border-slate-200 bg-white px-2 py-1.5 text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-950"
+            className="w-full rounded-md border border-slate-200 bg-white px-1.5 py-1.5 text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-950 sm:px-2"
           >
             <option value="note">笔记</option>
             <option value="course">讲义</option>
@@ -99,12 +99,12 @@ export function FrontmatterPanel({
           </select>
         </label>
 
-        <label className="flex flex-col gap-1">
+        <label className="flex min-w-0 flex-col gap-1">
           <span className="font-medium text-slate-600 dark:text-slate-300">阶段</span>
           <select
             value={metadata.stage}
             onChange={(e) => updateField("stage", e.target.value)}
-            className="rounded-md border border-slate-200 bg-white px-2 py-1.5 text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-950"
+            className="w-full rounded-md border border-slate-200 bg-white px-1.5 py-1.5 text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-950 sm:px-2"
           >
             {STAGE_OPTIONS.map((stage) => (
               <option key={stage} value={stage}>
@@ -114,12 +114,12 @@ export function FrontmatterPanel({
           </select>
         </label>
 
-        <label className="flex flex-col gap-1">
+        <label className="flex min-w-0 flex-col gap-1">
           <span className="font-medium text-slate-600 dark:text-slate-300">难度</span>
           <select
             value={metadata.difficulty}
             onChange={(e) => updateField("difficulty", e.target.value as NoteDifficulty)}
-            className="rounded-md border border-slate-200 bg-white px-2 py-1.5 text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-950"
+            className="w-full rounded-md border border-slate-200 bg-white px-1.5 py-1.5 text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-950 sm:px-2"
           >
             <option value="easy">基础</option>
             <option value="medium">中等</option>
@@ -128,13 +128,13 @@ export function FrontmatterPanel({
         </label>
       </div>
 
-      <label className="flex flex-col gap-1">
+      <label className="flex min-w-0 flex-col gap-1">
         <span className="font-medium text-slate-600 dark:text-slate-300">学科 (subject)</span>
         <input
           list="goodstudy-subjects"
           value={metadata.subject}
           onChange={(e) => updateField("subject", e.target.value)}
-          className="rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-950"
+          className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-950"
         />
         <datalist id="goodstudy-subjects">
           {SUBJECT_PRESETS.map((item) => (
@@ -143,14 +143,14 @@ export function FrontmatterPanel({
         </datalist>
       </label>
 
-      <label className="flex flex-col gap-1">
+      <label className="flex min-w-0 flex-col gap-1">
         <span className="font-medium text-slate-600 dark:text-slate-300">章节 / 来源 (chapter)</span>
         <input
           type="text"
           list="goodstudy-chapters"
           value={metadata.chapter}
           onChange={(e) => updateField("chapter", e.target.value)}
-          className="rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-950"
+          className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-950"
           placeholder="例如：一元函数微分学"
         />
         {chapterSuggestions.length > 0 && (
@@ -162,7 +162,7 @@ export function FrontmatterPanel({
         )}
       </label>
 
-      <label className="flex flex-col gap-1 sm:col-span-2">
+      <label className="flex min-w-0 flex-col gap-1 sm:col-span-2">
         <span className="font-medium text-slate-600 dark:text-slate-300">考点标签 (逗号分隔)</span>
         <input
           type="text"
@@ -176,7 +176,7 @@ export function FrontmatterPanel({
                 .filter(Boolean),
             )
           }
-          className="rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-950"
+          className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-950"
           placeholder="泰勒公式, 中值定理, 边界讨论"
         />
       </label>

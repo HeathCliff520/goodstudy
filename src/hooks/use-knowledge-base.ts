@@ -50,17 +50,25 @@ export interface ArticleSummaryItem {
   courseStage: string | null;
 }
 
+export interface ArticleRelatedQuestion {
+  id: number;
+  questionType: string;
+  subject: string;
+  difficulty: string;
+  stemPreview: string;
+  relatedPoint: string;
+  source: string;
+  isCorrect: boolean | null;
+  wrongCount: number;
+  mistakeReason: string | null;
+  isBookmarked: boolean;
+}
+
 export interface ArticleDetailItem extends ArticleSummaryItem {
   contentMd: string;
   contentHash: string;
   rawContent: string;
-  relatedQuestions?: Array<{
-    id: number;
-    questionType: string;
-    subject: string;
-    difficulty: string;
-    stemPreview: string;
-  }>;
+  relatedQuestions?: ArticleRelatedQuestion[];
 }
 
 export interface ArticleFilterParams {

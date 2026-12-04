@@ -199,9 +199,9 @@ export function ImportWorkspace() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl space-y-5 px-4 py-6">
+    <div className="mx-auto max-w-7xl space-y-4 px-3 py-4 sm:space-y-5 sm:px-4 sm:py-6">
       {/* Header & Upload Box */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-950">
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950 sm:p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-lg font-bold tracking-tight">多格式数据导入中心</h1>
@@ -232,7 +232,7 @@ export function ImportWorkspace() {
               className="flex w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-200 bg-slate-50/60 px-4 py-6 text-center transition hover:border-blue-400 dark:border-slate-800 dark:bg-slate-900/30"
             >
               <UploadCloud className="h-7 w-7 text-blue-600 dark:text-blue-400" />
-              <div className="text-xs font-medium text-slate-700 dark:text-slate-200">
+              <div className="line-clamp-2 break-all text-xs font-medium text-slate-700 dark:text-slate-200 sm:break-normal">
                 {selectedFiles.length > 0
                   ? `已选择 ${selectedFiles.length} 个文件：${selectedFiles.map((f) => f.name).join("、")}`
                   : "点击选择单个或多个数据文件（支持 .md .zip .json .csv .xlsx .tex .docx .pdf .txt）"}
@@ -245,7 +245,7 @@ export function ImportWorkspace() {
               onChange={(e) => setRawText(e.target.value)}
               disabled={selectedFiles.length > 0}
               placeholder="或直接粘贴零散题目文本 / LaTeX 讲义 / Markdown 内容（未选择文件时生效）..."
-              className="w-full rounded-xl border border-slate-200 bg-transparent p-3 font-mono text-xs outline-none focus:border-blue-500 disabled:opacity-50 dark:border-slate-800"
+              className="w-full rounded-xl border border-slate-200 bg-transparent p-3 font-mono text-sm outline-none focus:border-blue-500 disabled:opacity-50 dark:border-slate-800 sm:text-xs"
             />
           </div>
 
@@ -362,7 +362,7 @@ export function ImportWorkspace() {
 
       {/* Tabular Column Mapping Step */}
       {tabularPreview && tabularMapping && (
-        <section className="space-y-4 rounded-2xl border border-blue-200 bg-white p-5 dark:border-blue-900 dark:bg-slate-950">
+        <section className="space-y-4 rounded-2xl border border-blue-200 bg-white p-4 dark:border-blue-900 dark:bg-slate-950 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-sm font-semibold">
               <FileSpreadsheet className="h-4 w-4 text-blue-600" />
@@ -482,19 +482,19 @@ export function ImportWorkspace() {
 
       {/* Staging Preview Workbench */}
       {stagedItems.length > 0 && (
-        <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-950">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4 dark:border-slate-800">
+        <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950 sm:p-5">
+          <div className="flex flex-col gap-3 border-b border-slate-200 pb-4 dark:border-slate-800 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
             <div className="text-sm font-semibold">
               导入前校对工作台（共 {stagedItems.length} 条）
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 text-xs">
+            <div className="grid grid-cols-1 gap-2 text-xs sm:flex sm:flex-wrap sm:items-center">
               <select
                 value={targetCourseId ?? ""}
                 onChange={(e) =>
                   setTargetCourseId(e.target.value ? Number(e.target.value) : null)
                 }
-                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 dark:border-slate-700 dark:bg-slate-900"
+                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 dark:border-slate-700 dark:bg-slate-900 sm:w-auto sm:py-1.5"
               >
                 <option value="">不绑定特定课程</option>
                 {(coursesData?.courses ?? []).map((c) => (
@@ -507,7 +507,7 @@ export function ImportWorkspace() {
               <select
                 value={duplicatePolicy}
                 onChange={(e) => setDuplicatePolicy(e.target.value as DuplicatePolicy)}
-                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 dark:border-slate-700 dark:bg-slate-900"
+                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 dark:border-slate-700 dark:bg-slate-900 sm:w-auto sm:py-1.5"
               >
                 <option value="skip">重复处理：跳过已有</option>
                 <option value="overwrite">重复处理：覆盖更新</option>
@@ -518,7 +518,7 @@ export function ImportWorkspace() {
                 type="button"
                 disabled={committing}
                 onClick={() => void handleCommit()}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-1.5 font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 font-medium text-white hover:bg-emerald-700 disabled:opacity-50 sm:w-auto sm:py-1.5"
               >
                 {committing && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 <span>确认批量入库 ({stagedItems.length})</span>
@@ -526,9 +526,9 @@ export function ImportWorkspace() {
             </div>
           </div>
 
-          <div className="grid min-h-[520px] grid-cols-1 gap-4 lg:grid-cols-[280px_1fr]">
+          <div className="grid min-h-[420px] grid-cols-1 gap-4 lg:min-h-[520px] lg:grid-cols-[280px_1fr]">
             {/* Left Items List */}
-            <div className="max-h-[560px] space-y-2 overflow-y-auto pr-1">
+            <div className="max-h-[240px] space-y-2 overflow-y-auto pr-1 lg:max-h-[560px]">
               {stagedItems.map((item) => {
                 const active = activeItem?.uid === item.uid;
                 return (

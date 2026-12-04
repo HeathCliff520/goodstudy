@@ -134,9 +134,9 @@ export function DashboardHome() {
       : 1;
 
   return (
-    <main className="mx-auto max-w-7xl space-y-6 px-4 py-7">
+    <main className="mx-auto max-w-7xl space-y-4 px-3 py-4 sm:space-y-6 sm:px-4 sm:py-7">
       {/* Top Sprint Goal & System Status Header */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-950">
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -175,17 +175,17 @@ export function DashboardHome() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 text-xs">
+          <div className="flex w-full flex-wrap items-center gap-2 text-xs sm:w-auto">
             <button
               type="button"
               onClick={() => setEditingGoal((v) => !v)}
-              className="rounded-lg border border-slate-200 px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-900"
+              className="flex-1 rounded-lg border border-slate-200 px-3 py-2 text-center font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-900 sm:flex-none sm:py-1.5"
             >
               {editingGoal ? "收起目标设置" : "设置考研目标"}
             </button>
             <Link
               href="/editor"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-1.5 font-medium text-white hover:bg-blue-700"
+              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 font-medium text-white hover:bg-blue-700 sm:flex-none sm:py-1.5"
             >
               <FileCode2 className="h-3.5 w-3.5" />
               <span>写新笔记</span>
@@ -200,7 +200,7 @@ export function DashboardHome() {
               setExamTarget(schoolInput.trim() || "清华大学 / 北京大学", dateInput);
               setEditingGoal(false);
             }}
-            className="mt-4 flex flex-wrap items-end gap-3 border-t border-slate-200 pt-4 text-xs dark:border-slate-800"
+            className="mt-4 grid grid-cols-1 items-end gap-3 border-t border-slate-200 pt-4 text-xs dark:border-slate-800 sm:flex sm:flex-wrap"
           >
             <label className="flex flex-col gap-1">
               <span className="font-medium text-slate-600 dark:text-slate-300">目标院校与专业</span>
@@ -208,7 +208,7 @@ export function DashboardHome() {
                 type="text"
                 value={schoolInput}
                 onChange={(e) => setSchoolInput(e.target.value)}
-                className="w-60 rounded-lg border border-slate-200 bg-transparent px-3 py-1.5 outline-none focus:border-blue-500 dark:border-slate-700"
+                className="w-full rounded-lg border border-slate-200 bg-transparent px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-slate-700 sm:w-60 sm:py-1.5 sm:text-xs"
               />
             </label>
             <label className="flex flex-col gap-1">
@@ -217,12 +217,12 @@ export function DashboardHome() {
                 type="date"
                 value={dateInput}
                 onChange={(e) => setDateInput(e.target.value)}
-                className="rounded-lg border border-slate-200 bg-transparent px-3 py-1.5 outline-none focus:border-blue-500 dark:border-slate-700"
+                className="w-full rounded-lg border border-slate-200 bg-transparent px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-slate-700 sm:w-auto sm:py-1.5 sm:text-xs"
               />
             </label>
             <button
               type="submit"
-              className="rounded-lg bg-slate-900 px-3.5 py-1.5 font-medium text-white dark:bg-slate-100 dark:text-slate-900"
+              className="w-full rounded-lg bg-slate-900 px-3.5 py-2 font-medium text-white dark:bg-slate-100 dark:text-slate-900 sm:w-auto sm:py-1.5"
             >
               保存目标
             </button>
@@ -308,17 +308,17 @@ export function DashboardHome() {
       )}
 
       {/* 4 Core KPI Cards */}
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <Link
           href="/courses"
-          className="rounded-xl border border-slate-200 bg-white p-5 transition hover:border-blue-400 dark:border-slate-800 dark:bg-slate-950"
+          className="rounded-xl border border-slate-200 bg-white p-3.5 transition hover:border-blue-400 dark:border-slate-800 dark:bg-slate-950 sm:p-5"
         >
-          <div className="mb-2 flex items-center justify-between text-xs text-slate-500">
-            <span>课程与定理笔记</span>
-            <BookOpen className="h-4 w-4 text-blue-600" />
+          <div className="mb-1.5 flex items-center justify-between gap-1 text-xs text-slate-500 sm:mb-2">
+            <span className="truncate">课程与定理笔记</span>
+            <BookOpen className="h-4 w-4 shrink-0 text-blue-600" />
           </div>
-          <div className="text-2xl font-bold">{data?.counts.articles ?? "—"}</div>
-          <div className="mt-1 text-xs text-slate-500">
+          <div className="text-xl font-bold sm:text-2xl">{data?.counts.articles ?? "—"}</div>
+          <div className="mt-1 text-[11px] leading-snug text-slate-500 sm:text-xs">
             {data
               ? `${data.counts.courses} 门课程 · 已掌握 ${data.counts.completedArticles} 篇`
               : "正在统计..."}
@@ -327,53 +327,53 @@ export function DashboardHome() {
 
         <Link
           href="/questions/due"
-          className="rounded-xl border border-slate-200 bg-white p-5 transition hover:border-blue-400 dark:border-slate-800 dark:bg-slate-950"
+          className="rounded-xl border border-slate-200 bg-white p-3.5 transition hover:border-blue-400 dark:border-slate-800 dark:bg-slate-950 sm:p-5"
         >
-          <div className="mb-2 flex items-center justify-between text-xs text-slate-500">
-            <span>今日待复习题目</span>
-            <RotateCcw className="h-4 w-4 text-emerald-600" />
+          <div className="mb-1.5 flex items-center justify-between gap-1 text-xs text-slate-500 sm:mb-2">
+            <span className="truncate">今日待复习题目</span>
+            <RotateCcw className="h-4 w-4 shrink-0 text-emerald-600" />
           </div>
-          <div className="text-2xl font-bold">{data?.counts.dueQuestions ?? "—"}</div>
-          <div className="mt-1 text-xs text-slate-500">
+          <div className="text-xl font-bold sm:text-2xl">{data?.counts.dueQuestions ?? "—"}</div>
+          <div className="mt-1 text-[11px] leading-snug text-slate-500 sm:text-xs">
             题库总计 {data?.counts.questions ?? 0} 题 · 点击进入间隔复习
           </div>
         </Link>
 
         <Link
           href="/questions/mistakes"
-          className="rounded-xl border border-slate-200 bg-white p-5 transition hover:border-rose-400 dark:border-slate-800 dark:bg-slate-950"
+          className="rounded-xl border border-slate-200 bg-white p-3.5 transition hover:border-rose-400 dark:border-slate-800 dark:bg-slate-950 sm:p-5"
         >
-          <div className="mb-2 flex items-center justify-between text-xs text-slate-500">
-            <span>错题本待攻克</span>
-            <AlertTriangle className="h-4 w-4 text-rose-600" />
+          <div className="mb-1.5 flex items-center justify-between gap-1 text-xs text-slate-500 sm:mb-2">
+            <span className="truncate">错题本待攻克</span>
+            <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600" />
           </div>
-          <div className="text-2xl font-bold">{data?.counts.mistakeQuestions ?? "—"}</div>
-          <div className="mt-1 text-xs text-slate-500">
+          <div className="text-xl font-bold sm:text-2xl">{data?.counts.mistakeQuestions ?? "—"}</div>
+          <div className="mt-1 text-[11px] leading-snug text-slate-500 sm:text-xs">
             按错因归类二刷，配合 AI 纠错定位卡点
           </div>
         </Link>
 
         <Link
           href="/questions/bookmarked"
-          className="rounded-xl border border-slate-200 bg-white p-5 transition hover:border-amber-400 dark:border-slate-800 dark:bg-slate-950"
+          className="rounded-xl border border-slate-200 bg-white p-3.5 transition hover:border-amber-400 dark:border-slate-800 dark:bg-slate-950 sm:p-5"
         >
-          <div className="mb-2 flex items-center justify-between text-xs text-slate-500">
-            <span>好题与压轴收藏</span>
-            <Bookmark className="h-4 w-4 text-amber-500" />
+          <div className="mb-1.5 flex items-center justify-between gap-1 text-xs text-slate-500 sm:mb-2">
+            <span className="truncate">好题与压轴收藏</span>
+            <Bookmark className="h-4 w-4 shrink-0 text-amber-500" />
           </div>
-          <div className="text-2xl font-bold">{data?.counts.bookmarkedQuestions ?? "—"}</div>
-          <div className="mt-1 flex items-center gap-1 text-xs text-blue-600 dark:text-blue-400">
+          <div className="text-xl font-bold sm:text-2xl">{data?.counts.bookmarkedQuestions ?? "—"}</div>
+          <div className="mt-1 flex items-center gap-1 text-[11px] text-blue-600 dark:text-blue-400 sm:text-xs">
             <span>去开启限时模考</span>
-            <ArrowRight className="h-3 w-3" />
+            <ArrowRight className="h-3 w-3 shrink-0" />
           </div>
         </Link>
       </section>
 
       {/* Main Analytics & Quick Resume */}
-      <section className="grid gap-5 lg:grid-cols-2">
+      <section className="grid gap-4 sm:gap-5 lg:grid-cols-2">
         {/* Left: Subject Mastery & Mistake Breakdown */}
-        <div className="space-y-5">
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-950">
+        <div className="space-y-4 sm:space-y-5">
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950 sm:p-5">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-sm font-semibold">各科进度总览</h2>
               <Link href="/courses" className="text-xs text-blue-600 hover:underline">
@@ -392,14 +392,14 @@ export function DashboardHome() {
                       : 0;
                   return (
                     <div key={item.subject} className="space-y-1.5 text-xs">
-                      <div className="flex items-center justify-between">
+                      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
                         <Link
                           href={`/courses/subject/${encodeURIComponent(item.subject)}`}
                           className="font-medium hover:text-blue-600"
                         >
                           {item.subject}
                         </Link>
-                        <div className="flex items-center gap-3 text-[11px] text-slate-500">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-500">
                           <span>
                             笔记 {item.articlesCompleted}/{item.articlesTotal} ({pct}%)
                           </span>

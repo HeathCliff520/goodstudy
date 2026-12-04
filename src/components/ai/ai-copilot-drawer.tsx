@@ -285,70 +285,77 @@ export function AiCopilotDrawer() {
   return (
     <>
       {open && (
-        <div className="fixed inset-y-0 right-0 z-40 flex w-full max-w-xl flex-col border-l border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-950">
-          {/* Header */}
-          <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3 dark:border-slate-800">
-            <div className="flex items-center gap-2">
-              <Bot className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-              <div>
-                <h2 className="text-sm font-semibold">GoodStudy 理工科 AI 助教</h2>
-                <p className="text-[11px] text-slate-500">
-                  {context.title
-                    ? `上下文：${context.title}`
-                    : context.kind === "question"
-                      ? `题目上下文（${context.subject || "理工科"}）`
-                      : "通用理工科答疑模式"}
-                </p>
+        <>
+          <div
+            onClick={closeDrawer}
+            aria-hidden="true"
+            className="fixed inset-0 z-40 bg-slate-950/40 backdrop-blur-[1px] lg:bg-slate-950/20"
+          />
+          <div className="fixed inset-y-0 right-0 z-50 flex h-dvh w-full flex-col border-l border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-950 sm:max-w-lg lg:max-w-xl">
+            {/* Header */}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-3 py-2.5 dark:border-slate-800 sm:flex-nowrap sm:px-4 sm:py-3">
+              <div className="flex min-w-0 flex-1 items-center gap-2">
+                <Bot className="h-5 w-5 shrink-0 text-blue-600 dark:text-blue-400" />
+                <div className="min-w-0">
+                  <h2 className="truncate text-sm font-semibold">GoodStudy AI 助教</h2>
+                  <p className="truncate text-[11px] text-slate-500">
+                    {context.title
+                      ? `上下文：${context.title}`
+                      : context.kind === "question"
+                        ? `题目上下文（${context.subject || "理工科"}）`
+                        : "通用理工科答疑模式"}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+                <select
+                  value={model}
+                  onChange={(e) => setModel(e.target.value as DeepSeekModelChoice)}
+                  className="max-w-[138px] truncate rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs outline-none dark:border-slate-700 dark:bg-slate-900 sm:max-w-none"
+                >
+                  <option value="deepseek-chat">DeepSeek-V3 (快答)</option>
+                  <option value="deepseek-reasoner">DeepSeek-R1 (深度推导)</option>
+                </select>
+
+                <button
+                  type="button"
+                  title="清空对话"
+                  onClick={clearMessages}
+                  className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-900"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+
+                <button
+                  type="button"
+                  aria-label="关闭 AI 助教"
+                  onClick={closeDrawer}
+                  className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-900"
+                >
+                  <X className="h-4 w-4" />
+                </button>
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5">
-              <select
-                value={model}
-                onChange={(e) => setModel(e.target.value as DeepSeekModelChoice)}
-                className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs outline-none dark:border-slate-700 dark:bg-slate-900"
-              >
-                <option value="deepseek-chat">DeepSeek-V3 (快答)</option>
-                <option value="deepseek-reasoner">DeepSeek-R1 (深度推导)</option>
-              </select>
-
-              <button
-                type="button"
-                title="清空对话"
-                onClick={clearMessages}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-900"
-              >
-                <Trash2 className="h-4 w-4" />
-              </button>
-
-              <button
-                type="button"
-                onClick={closeDrawer}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-900"
-              >
-                <X className="h-4 w-4" />
-              </button>
+            {/* Quick Chips */}
+            <div className="no-scrollbar flex flex-nowrap gap-1.5 overflow-x-auto border-b border-slate-200 bg-slate-50/70 px-3 py-2 dark:border-slate-800 dark:bg-slate-900/40 sm:flex-wrap sm:px-4 sm:py-2.5">
+              {quickChips.map((chip) => {
+                const Icon = chip.icon;
+                return (
+                  <button
+                    key={chip.label}
+                    type="button"
+                    disabled={streaming}
+                    onClick={() => void sendPrompt(chip.action, chip.prompt, chip.autoInsert)}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:border-blue-400 hover:text-blue-600 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                  >
+                    <Icon className="h-3 w-3" />
+                    <span>{chip.label}</span>
+                  </button>
+                );
+              })}
             </div>
-          </div>
-
-          {/* Quick Chips */}
-          <div className="flex flex-wrap gap-1.5 border-b border-slate-200 bg-slate-50/70 px-4 py-2.5 dark:border-slate-800 dark:bg-slate-900/40">
-            {quickChips.map((chip) => {
-              const Icon = chip.icon;
-              return (
-                <button
-                  key={chip.label}
-                  type="button"
-                  disabled={streaming}
-                  onClick={() => void sendPrompt(chip.action, chip.prompt, chip.autoInsert)}
-                  className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:border-blue-400 hover:text-blue-600 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
-                >
-                  <Icon className="h-3 w-3" />
-                  <span>{chip.label}</span>
-                </button>
-              );
-            })}
-          </div>
 
           {autoInsertedTip && (
             <div className="flex items-center justify-between border-b border-emerald-200 bg-emerald-50 px-4 py-2 text-xs text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-300">
@@ -490,7 +497,7 @@ export function AiCopilotDrawer() {
               setInput("");
               void sendPrompt("chat", text);
             }}
-            className="flex items-end gap-2 border-t border-slate-200 p-3 dark:border-slate-800"
+            className="flex items-end gap-2 border-t border-slate-200 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] dark:border-slate-800"
           >
             <textarea
               rows={2}
@@ -507,13 +514,13 @@ export function AiCopilotDrawer() {
                 }
               }}
               placeholder="输入追问（Enter 发送，Shift+Enter 换行）..."
-              className="flex-1 resize-none rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-900"
+              className="flex-1 resize-none rounded-lg border border-slate-200 bg-white px-3 py-2 text-base outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-900 sm:text-xs"
             />
             {streaming ? (
               <button
                 type="button"
                 onClick={handleStop}
-                className="inline-flex h-9 items-center gap-1 rounded-lg bg-rose-600 px-3 text-xs font-medium text-white hover:bg-rose-700"
+                className="inline-flex h-10 shrink-0 items-center gap-1 rounded-lg bg-rose-600 px-3 text-xs font-medium text-white hover:bg-rose-700 sm:h-9"
               >
                 <Square className="h-3.5 w-3.5" />
                 <span>停止</span>
@@ -522,7 +529,7 @@ export function AiCopilotDrawer() {
               <button
                 type="submit"
                 disabled={!input.trim()}
-                className="inline-flex h-9 items-center gap-1 rounded-lg bg-blue-600 px-3 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+                className="inline-flex h-10 shrink-0 items-center gap-1 rounded-lg bg-blue-600 px-3 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50 sm:h-9"
               >
                 <Send className="h-3.5 w-3.5" />
                 <span>发送</span>
@@ -530,6 +537,7 @@ export function AiCopilotDrawer() {
             )}
           </form>
         </div>
+        </>
       )}
 
       {verifiedQuestionDraft !== null && (

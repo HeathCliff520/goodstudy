@@ -33,6 +33,7 @@ export interface QuestionSummaryItem {
   stemPreview: string;
   difficulty: string;
   tags: string[];
+  relatedPoint?: string;
   updatedAt: string;
   studyRecord: StudyRecordSummary;
 }
@@ -71,6 +72,8 @@ export interface QuestionFilterParams {
   questionType?: string;
   difficulty?: string;
   tag?: string;
+  articleSlug?: string;
+  point?: string;
   mistakeReason?: string;
   limit?: number;
 }
@@ -111,6 +114,8 @@ export function useInfiniteQuestions(filters: QuestionFilterParams, enabled = tr
       if (filters.questionType) params.set("questionType", filters.questionType);
       if (filters.difficulty) params.set("difficulty", filters.difficulty);
       if (filters.tag) params.set("tag", filters.tag);
+      if (filters.articleSlug) params.set("articleSlug", filters.articleSlug);
+      if (filters.point) params.set("point", filters.point);
       if (filters.mistakeReason) params.set("mistakeReason", filters.mistakeReason);
       if (filters.limit) params.set("limit", String(filters.limit));
       if (pageParam) params.set("cursor", pageParam);

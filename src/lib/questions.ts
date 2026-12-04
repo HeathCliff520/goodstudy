@@ -33,6 +33,7 @@ export interface ParsedQuestionInput {
   difficulty: "easy" | "medium" | "hard";
   tags: string[];
   relatedArticleSlugs: string[];
+  relatedPoint: string;
   optionsJson: QuestionOption[] | null;
   answerJson: unknown;
   rubricJson: RubricStep[] | null;
@@ -123,6 +124,9 @@ export function parseQuestionMarkdown(raw: string): ParsedQuestionInput {
     ? data.related_notes.map((s) => String(s).trim()).filter(Boolean)
     : [];
 
+  const relatedPoint =
+    typeof data.related_point === "string" ? data.related_point.trim() : "";
+
   const optionsJson: QuestionOption[] | null = Array.isArray(data.options)
     ? data.options
         .map((opt) => {
@@ -162,6 +166,7 @@ export function parseQuestionMarkdown(raw: string): ParsedQuestionInput {
     difficulty,
     tags,
     relatedArticleSlugs,
+    relatedPoint,
     optionsJson,
     answerJson: data.answer ?? null,
     rubricJson,

@@ -11,6 +11,7 @@ import {
   FilePlus2,
   FileText,
   Loader2,
+  MoreHorizontal,
   PenLine,
   Save,
   Send,
@@ -98,6 +99,7 @@ export function MarkdownEditor({
   const [inlineAiOpen, setInlineAiOpen] = useState(false);
   const [inlineAiPrompt, setInlineAiPrompt] = useState("");
   const [autoInsertResult, setAutoInsertResult] = useState(true);
+  const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
 
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const inlineInputRef = useRef<HTMLInputElement | null>(null);
@@ -394,7 +396,7 @@ export function MarkdownEditor({
     (articleId && isLoadingArticle && loadedArticleId !== articleId)
   ) {
     return (
-      <div className="flex h-[calc(100vh-3.5rem)] items-center justify-center gap-2 text-sm text-slate-500">
+      <div className="flex h-[calc(100dvh-3.5rem)] items-center justify-center gap-2 text-sm text-slate-500">
         <Loader2 className="h-4 w-4 animate-spin" />
         <span>
           {isContextNewNote ? "正在准备课程新建笔记页面..." : "正在加载编辑器..."}
@@ -421,11 +423,11 @@ export function MarkdownEditor({
       : "/courses";
 
   return (
-    <div className="flex h-[calc(100vh-3.5rem)] flex-col overflow-hidden bg-white dark:bg-slate-950">
+    <div className="flex min-h-[calc(100dvh-3.5rem)] flex-col bg-white dark:bg-slate-950 lg:h-[calc(100dvh-3.5rem)] lg:overflow-hidden">
       {/* Dedicated Course/Chapter New Note Header */}
       {isContextNewNote && (
-        <div className="border-b border-blue-200 bg-blue-50/70 px-4 py-2.5 dark:border-blue-900/70 dark:bg-blue-950/30">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="border-b border-blue-200 bg-blue-50/70 px-3 py-2.5 dark:border-blue-900/70 dark:bg-blue-950/30 sm:px-4">
+          <div className="flex flex-col gap-2.5 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
             <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
               <span className="rounded-full bg-blue-600 px-2 py-0.5 text-[11px] font-semibold text-white">
                 新建笔记
@@ -463,7 +465,7 @@ export function MarkdownEditor({
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 text-xs">
+            <div className="grid grid-cols-1 gap-2 text-xs sm:flex sm:flex-wrap sm:items-center">
               <input
                 type="text"
                 aria-label="笔记标题"
@@ -475,7 +477,7 @@ export function MarkdownEditor({
                   })
                 }
                 placeholder="输入笔记标题"
-                className="w-48 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-900"
+                className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-900 sm:w-48 sm:py-1"
               />
               <input
                 type="text"
@@ -489,7 +491,7 @@ export function MarkdownEditor({
                   })
                 }
                 placeholder="选择或输入章节（可留空）"
-                className="w-44 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-900"
+                className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-900 sm:w-44 sm:py-1"
               />
               {courseChapterOptions.length > 0 && (
                 <datalist id="goodstudy-create-chapters">
@@ -498,70 +500,245 @@ export function MarkdownEditor({
                   ))}
                 </datalist>
               )}
-              <Link
-                href={backToCourseHref}
-                className="rounded-md border border-slate-200 bg-white px-2.5 py-1 font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
-              >
-                返回课程
-              </Link>
-              <button
-                type="button"
-                disabled={saveMutation.isPending}
-                onClick={handleSaveToNeon}
-                className="inline-flex items-center gap-1 rounded-md bg-blue-600 px-3 py-1 font-medium text-white hover:bg-blue-700 disabled:opacity-60"
-              >
-                {saveMutation.isPending ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <Save className="h-3.5 w-3.5" />
-                )}
-                <span>创建并保存笔记</span>
-              </button>
+              <div className="flex items-center gap-2">
+                <Link
+                  href={backToCourseHref}
+                  className="flex-1 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-center font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 sm:flex-none sm:py-1"
+                >
+                  返回课程
+                </Link>
+                <button
+                  type="button"
+                  disabled={saveMutation.isPending}
+                  onClick={handleSaveToNeon}
+                  className="inline-flex flex-1 items-center justify-center gap-1 rounded-md bg-blue-600 px-3 py-1.5 font-medium text-white hover:bg-blue-700 disabled:opacity-60 sm:flex-none sm:py-1"
+                >
+                  {saveMutation.isPending ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Save className="h-3.5 w-3.5" />
+                  )}
+                  <span>创建并保存笔记</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
       )}
 
       {/* Top Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-2.5 dark:border-slate-800">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-lg border border-slate-200 p-0.5 dark:border-slate-800">
-            {viewModes.map((mode) => {
-              const Icon = mode.icon;
-              const active = viewMode === mode.id;
-              return (
-                <button
-                  key={mode.id}
-                  type="button"
-                  onClick={() => setViewMode(mode.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition ${
-                    active
-                      ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"
-                      : "text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-900"
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                  <span>{mode.label}</span>
-                </button>
-              );
-            })}
+      <div className="flex flex-col gap-2 border-b border-slate-200 px-3 py-2 dark:border-slate-800 sm:px-4 sm:py-2.5 md:flex-row md:flex-wrap md:items-center md:justify-between">
+        {/* Primary Row: View Switcher + Metadata + Mobile Quick Actions */}
+        <div className="flex items-center justify-between gap-2 md:flex-wrap md:justify-start">
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <div className="inline-flex rounded-lg border border-slate-200 p-0.5 dark:border-slate-800">
+              {viewModes.map((mode) => {
+                const Icon = mode.icon;
+                const active = viewMode === mode.id;
+                return (
+                  <button
+                    key={mode.id}
+                    type="button"
+                    onClick={() => setViewMode(mode.id)}
+                    className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition sm:gap-1.5 sm:px-2.5 ${
+                      active
+                        ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"
+                        : "text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-900"
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                    <span>{mode.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              onClick={toggleMetadataPanel}
+              className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1.5 text-xs font-medium transition sm:gap-1.5 sm:px-2.5 ${
+                showMetadataPanel
+                  ? "border-blue-500/40 bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300"
+                  : "border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-900"
+              }`}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              <span className="hidden xs:inline sm:inline">元数据</span>
+            </button>
           </div>
 
-          <button
-            type="button"
-            onClick={toggleMetadataPanel}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
-              showMetadataPanel
-                ? "border-blue-500/40 bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300"
-                : "border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-900"
-            }`}
-          >
-            <SlidersHorizontal className="h-3.5 w-3.5" />
-            <span>元数据</span>
-          </button>
+          {/* Mobile Primary Action Cluster */}
+          <div className="flex items-center gap-1.5 md:hidden">
+            <button
+              type="button"
+              onClick={openInlineAiPrompt}
+              aria-label="呼出 AI"
+              className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1.5 text-xs font-medium transition ${
+                inlineAiOpen
+                  ? "border-blue-500 bg-blue-600 text-white"
+                  : "border-blue-200 bg-blue-50/70 text-blue-700 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-300"
+              }`}
+            >
+              <Bot className="h-3.5 w-3.5" />
+              <span>AI</span>
+            </button>
 
-          <div className="flex items-center gap-1 text-xs text-slate-500">
-            <FileText className="h-3.5 w-3.5" />
+            <button
+              type="button"
+              disabled={saveMutation.isPending}
+              onClick={handleSaveToNeon}
+              className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-60"
+            >
+              {saveMutation.isPending ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Save className="h-3.5 w-3.5" />
+              )}
+              <span>保存</span>
+            </button>
+
+            <button
+              type="button"
+              aria-label="更多工具"
+              aria-expanded={mobileToolsOpen}
+              onClick={() => setMobileToolsOpen((v) => !v)}
+              className={`inline-flex items-center justify-center rounded-lg border p-1.5 text-xs transition ${
+                mobileToolsOpen
+                  ? "border-slate-900 bg-slate-900 text-white dark:border-slate-100 dark:bg-slate-100 dark:text-slate-900"
+                  : "border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-300"
+              }`}
+            >
+              <MoreHorizontal className="h-4 w-4" />
+            </button>
+          </div>
+
+          {/* Desktop-only left secondary links */}
+          <div className="hidden items-center gap-2 md:flex">
+            <div className="flex items-center gap-1 text-xs text-slate-500">
+              <FileText className="h-3.5 w-3.5" />
+              <select
+                aria-label="加载理工科模板"
+                defaultValue=""
+                onChange={(e) => {
+                  const selected = STEM_TEMPLATES.find((t) => t.id === e.target.value);
+                  if (selected) loadTemplate(selected.content);
+                  e.target.value = "";
+                }}
+                className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700 outline-none dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
+              >
+                <option value="" disabled>
+                  加载理工科示例模板...
+                </option>
+                {STEM_TEMPLATES.map((tpl) => (
+                  <option key={tpl.id} value={tpl.id}>
+                    {tpl.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {selectedCourseId && (
+              <Link
+                href={
+                  parsedNow.metadata.chapter
+                    ? `/courses/${selectedCourseId}/chapters/${encodeURIComponent(parsedNow.metadata.chapter)}`
+                    : `/courses/${selectedCourseId}`
+                }
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-900"
+              >
+                <BookOpen className="h-3.5 w-3.5" />
+                <span>返回课程</span>
+              </Link>
+            )}
+
+            {articleId && (
+              <>
+                <Link
+                  href={(() => {
+                    const activeCourseId = selectedCourseId ?? articleData?.article?.courseId ?? null;
+                    const activeChapter =
+                      parsedPreview.metadata.chapter || articleData?.article?.chapter || "";
+                    return activeCourseId
+                      ? `/courses/${activeCourseId}/chapters/${encodeURIComponent(activeChapter || "__none__")}/notes/${articleId}`
+                      : `/notes/${articleId}`;
+                  })()}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-900"
+                >
+                  <BookOpen className="h-3.5 w-3.5" />
+                  <span>阅读视图</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleNewDraft}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-900"
+                >
+                  <FilePlus2 className="h-3.5 w-3.5" />
+                  <span>新建草稿</span>
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+
+        {/* Save Notice / Undo Banner on Mobile */}
+        {(saveNotice || lastAiUndoSnapshot !== null) && (
+          <div className="flex flex-wrap items-center gap-2 md:hidden">
+            {saveNotice && (
+              <span
+                className={`text-xs font-medium ${
+                  saveNotice.type === "ok"
+                    ? "text-emerald-600 dark:text-emerald-400"
+                    : "text-rose-600 dark:text-rose-400"
+                }`}
+              >
+                {saveNotice.text}
+              </span>
+            )}
+            {lastAiUndoSnapshot !== null && (
+              <button
+                type="button"
+                onClick={undoLastAiInsert}
+                className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300"
+              >
+                <Undo2 className="h-3.5 w-3.5" />
+                <span>撤回 AI 插入</span>
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Secondary Tools: Always visible on md+, collapsible on mobile */}
+        <div
+          className={`${
+            mobileToolsOpen ? "flex" : "hidden"
+          } flex-wrap items-center gap-1.5 border-t border-slate-100 pt-2 dark:border-slate-800/80 md:flex md:gap-2 md:border-t-0 md:pt-0`}
+        >
+          {saveNotice && (
+            <span
+              className={`hidden text-xs font-medium md:inline ${
+                saveNotice.type === "ok"
+                  ? "text-emerald-600 dark:text-emerald-400"
+                  : "text-rose-600 dark:text-rose-400"
+              }`}
+            >
+              {saveNotice.text}
+            </span>
+          )}
+
+          {lastAiUndoSnapshot !== null && (
+            <button
+              type="button"
+              onClick={undoLastAiInsert}
+              className="hidden items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-medium text-amber-700 hover:bg-amber-100 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300 md:inline-flex"
+            >
+              <Undo2 className="h-3.5 w-3.5" />
+              <span>撤回 AI 插入</span>
+            </button>
+          )}
+
+          {/* Mobile-only template & route links inside collapsible tools */}
+          <div className="flex w-full items-center gap-1 text-xs text-slate-500 md:hidden">
+            <FileText className="h-3.5 w-3.5 shrink-0" />
             <select
               aria-label="加载理工科模板"
               defaultValue=""
@@ -569,8 +746,9 @@ export function MarkdownEditor({
                 const selected = STEM_TEMPLATES.find((t) => t.id === e.target.value);
                 if (selected) loadTemplate(selected.content);
                 e.target.value = "";
+                setMobileToolsOpen(false);
               }}
-              className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700 outline-none dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
+              className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-700 outline-none dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
             >
               <option value="" disabled>
                 加载理工科示例模板...
@@ -590,7 +768,7 @@ export function MarkdownEditor({
                   ? `/courses/${selectedCourseId}/chapters/${encodeURIComponent(parsedNow.metadata.chapter)}`
                   : `/courses/${selectedCourseId}`
               }
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-900"
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-900 md:hidden"
             >
               <BookOpen className="h-3.5 w-3.5" />
               <span>返回课程</span>
@@ -608,7 +786,7 @@ export function MarkdownEditor({
                     ? `/courses/${activeCourseId}/chapters/${encodeURIComponent(activeChapter || "__none__")}/notes/${articleId}`
                     : `/notes/${articleId}`;
                 })()}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-900"
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-900 md:hidden"
               >
                 <BookOpen className="h-3.5 w-3.5" />
                 <span>阅读视图</span>
@@ -616,37 +794,12 @@ export function MarkdownEditor({
               <button
                 type="button"
                 onClick={handleNewDraft}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-900"
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-900 md:hidden"
               >
                 <FilePlus2 className="h-3.5 w-3.5" />
                 <span>新建草稿</span>
               </button>
             </>
-          )}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {saveNotice && (
-            <span
-              className={`text-xs font-medium ${
-                saveNotice.type === "ok"
-                  ? "text-emerald-600 dark:text-emerald-400"
-                  : "text-rose-600 dark:text-rose-400"
-              }`}
-            >
-              {saveNotice.text}
-            </span>
-          )}
-
-          {lastAiUndoSnapshot !== null && (
-            <button
-              type="button"
-              onClick={undoLastAiInsert}
-              className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-medium text-amber-700 hover:bg-amber-100 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300"
-            >
-              <Undo2 className="h-3.5 w-3.5" />
-              <span>撤回 AI 插入</span>
-            </button>
           )}
 
           <input
@@ -660,7 +813,7 @@ export function MarkdownEditor({
           <button
             type="button"
             onClick={openInlineAiPrompt}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
+            className={`hidden items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition md:inline-flex ${
               inlineAiOpen
                 ? "border-blue-500 bg-blue-600 text-white"
                 : "border-blue-200 bg-blue-50/70 text-blue-700 hover:bg-blue-100 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-300"
@@ -708,7 +861,7 @@ export function MarkdownEditor({
             type="button"
             disabled={saveMutation.isPending}
             onClick={handleSaveToNeon}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-60"
+            className="hidden items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-60 md:inline-flex"
           >
             {saveMutation.isPending ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -736,15 +889,15 @@ export function MarkdownEditor({
 
       {/* STEM LaTeX / Mermaid Snippet Bar */}
       {viewMode !== "preview" && (
-        <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-200 bg-slate-50/40 px-4 py-1.5 dark:border-slate-800 dark:bg-slate-900/20">
-          <span className="mr-1 text-[11px] font-medium text-slate-400">快捷片段:</span>
+        <div className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto border-b border-slate-200 bg-slate-50/40 px-3 py-1.5 dark:border-slate-800 dark:bg-slate-900/20 sm:px-4 lg:flex-wrap">
+          <span className="mr-1 shrink-0 text-[11px] font-medium text-slate-400">快捷片段:</span>
           {STEM_SNIPPETS.map((snippet) => (
             <button
               key={snippet.id}
               type="button"
               title={snippet.description}
               onClick={() => insertSnippet(snippet)}
-              className="rounded border border-slate-200 bg-white px-2 py-0.5 font-mono text-[11px] text-slate-700 transition hover:border-blue-400 hover:text-blue-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-blue-500 dark:hover:text-blue-400"
+              className="shrink-0 rounded border border-slate-200 bg-white px-2 py-0.5 font-mono text-[11px] text-slate-700 transition hover:border-blue-400 hover:text-blue-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-blue-500 dark:hover:text-blue-400"
             >
               {snippet.label}
             </button>
@@ -754,7 +907,7 @@ export function MarkdownEditor({
 
       {/* Inline AI Command Bar (Ctrl+K) */}
       {inlineAiOpen && viewMode !== "preview" && (
-        <div className="border-b border-blue-200 bg-blue-50/60 px-4 py-2.5 dark:border-blue-900 dark:bg-blue-950/30">
+        <div className="border-b border-blue-200 bg-blue-50/60 px-3 py-2.5 dark:border-blue-900 dark:bg-blue-950/30 sm:px-4">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-2 font-medium text-blue-800 dark:text-blue-300">
               <Sparkles className="h-3.5 w-3.5" />
@@ -808,17 +961,17 @@ export function MarkdownEditor({
                 }
               }}
               placeholder="输入指令（如：继续写出泰勒余项证明 / 把选中公式转为 align 排版 / 生成解题流程图）..."
-              className="min-w-[240px] flex-1 rounded-lg border border-blue-200 bg-white px-3 py-1.5 text-xs outline-none focus:border-blue-500 dark:border-blue-800 dark:bg-slate-950"
+              className="min-w-0 flex-1 rounded-lg border border-blue-200 bg-white px-3 py-1.5 text-sm outline-none focus:border-blue-500 dark:border-blue-800 dark:bg-slate-950 sm:min-w-[240px] sm:text-xs"
             />
             <button
               type="submit"
               disabled={!inlineAiPrompt.trim()}
-              className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
             >
               <Send className="h-3.5 w-3.5" />
               <span>生成并插入</span>
             </button>
-            <div className="flex flex-wrap items-center gap-1 text-[11px]">
+            <div className="no-scrollbar flex w-full flex-nowrap items-center gap-1 overflow-x-auto text-[11px] sm:w-auto sm:flex-wrap">
               <button
                 type="button"
                 onClick={() =>
@@ -827,7 +980,7 @@ export function MarkdownEditor({
                     "请紧接光标前文继续推导或补充接下来的核心内容。",
                   )
                 }
-                className="rounded border border-blue-200 bg-white px-2 py-1 text-blue-700 hover:bg-blue-100 dark:border-blue-800 dark:bg-slate-900 dark:text-blue-300"
+                className="shrink-0 rounded border border-blue-200 bg-white px-2 py-1 text-blue-700 hover:bg-blue-100 dark:border-blue-800 dark:bg-slate-900 dark:text-blue-300"
               >
                 续写推导
               </button>
@@ -841,7 +994,7 @@ export function MarkdownEditor({
                       : "请补充该定理的适用条件与常见坑点提示。",
                   )
                 }
-                className="rounded border border-blue-200 bg-white px-2 py-1 text-blue-700 hover:bg-blue-100 dark:border-blue-800 dark:bg-slate-900 dark:text-blue-300"
+                className="shrink-0 rounded border border-blue-200 bg-white px-2 py-1 text-blue-700 hover:bg-blue-100 dark:border-blue-800 dark:bg-slate-900 dark:text-blue-300"
               >
                 润色/补全
               </button>
@@ -855,7 +1008,7 @@ export function MarkdownEditor({
                       : "请写出一段规范的 LaTeX 推导公式示例。",
                   )
                 }
-                className="rounded border border-blue-200 bg-white px-2 py-1 text-blue-700 hover:bg-blue-100 dark:border-blue-800 dark:bg-slate-900 dark:text-blue-300"
+                className="shrink-0 rounded border border-blue-200 bg-white px-2 py-1 text-blue-700 hover:bg-blue-100 dark:border-blue-800 dark:bg-slate-900 dark:text-blue-300"
               >
                 转为 LaTeX
               </button>
@@ -867,7 +1020,7 @@ export function MarkdownEditor({
                     "请基于当前内容输出一个可直接插入文档的 Mermaid 流程图代码块，不要额外说明。",
                   )
                 }
-                className="rounded border border-blue-200 bg-white px-2 py-1 text-blue-700 hover:bg-blue-100 dark:border-blue-800 dark:bg-slate-900 dark:text-blue-300"
+                className="shrink-0 rounded border border-blue-200 bg-white px-2 py-1 text-blue-700 hover:bg-blue-100 dark:border-blue-800 dark:bg-slate-900 dark:text-blue-300"
               >
                 生成 Mermaid
               </button>
@@ -881,7 +1034,9 @@ export function MarkdownEditor({
         {viewMode !== "preview" && (
           <div
             className={`flex min-h-0 flex-col ${
-              viewMode === "edit" ? "lg:col-span-2" : ""
+              viewMode === "edit"
+                ? "min-h-[60dvh] lg:col-span-2 lg:min-h-0"
+                : "min-h-[42dvh] lg:min-h-0"
             }`}
           >
             <textarea
@@ -893,20 +1048,25 @@ export function MarkdownEditor({
               onKeyUp={(e) => syncSelectionFromTextarea(e.currentTarget)}
               onClick={(e) => syncSelectionFromTextarea(e.currentTarget)}
               spellCheck={false}
-              className="min-h-0 flex-1 resize-none bg-transparent p-4 font-mono text-[13.5px] leading-relaxed text-slate-800 outline-none dark:text-slate-200"
+              className="min-h-0 flex-1 resize-none bg-transparent p-3 font-mono text-sm leading-relaxed text-slate-800 outline-none dark:text-slate-200 sm:p-4 sm:text-[13.5px]"
               placeholder="在此编写纯文本 Markdown、LaTeX 公式或 Mermaid 图表（Ctrl+K 呼出 AI 直接插入）..."
             />
-            <div className="flex items-center justify-between border-t border-slate-200 px-4 py-1.5 text-[11px] text-slate-400 dark:border-slate-800">
-              <span>
-                {articleId
-                  ? `正在编辑知识库笔记 #${articleId} · Ctrl+K 呼出 AI`
-                  : "草稿自动本地暂存 · Ctrl+K 呼出 AI 直接插入"}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-3 py-1.5 text-[11px] text-slate-400 dark:border-slate-800 sm:px-4">
+              <span className="truncate">
+                <span className="hidden sm:inline">
+                  {articleId
+                    ? `正在编辑知识库笔记 #${articleId} · Ctrl+K 呼出 AI`
+                    : "草稿自动本地暂存 · Ctrl+K 呼出 AI 直接插入"}
+                </span>
+                <span className="sm:hidden">
+                  {articleId ? `笔记 #${articleId}` : "草稿自动暂存"}
+                </span>
               </span>
-              <span>
+              <span className="shrink-0">
                 {headingContext.currentHeadingLevel > 0
                   ? `H${headingContext.currentHeadingLevel}（余 ${headingContext.remainingHeadingDepth} 级）`
                   : "正文顶层（余 6 级）"}{" "}
-                · 第 {currentCursorLine}/{lineCount} 行 · {rawContent.length} 字符
+                · 第 {currentCursorLine}/{lineCount} 行 · {rawContent.length} 字
               </span>
             </div>
           </div>
@@ -914,12 +1074,14 @@ export function MarkdownEditor({
 
         {viewMode !== "edit" && (
           <div
-            className={`min-h-0 overflow-y-auto px-6 py-5 ${
-              viewMode === "preview" ? "lg:col-span-2" : ""
+            className={`min-h-0 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5 ${
+              viewMode === "preview"
+                ? "min-h-[60dvh] lg:col-span-2 lg:min-h-0"
+                : "min-h-[42dvh] lg:min-h-0"
             }`}
           >
             {/* Preview Metadata Header */}
-            <div className="mb-5 border-b border-slate-200 pb-4 dark:border-slate-800">
+            <div className="mb-4 border-b border-slate-200 pb-3.5 dark:border-slate-800 sm:mb-5 sm:pb-4">
               <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
                 <span className="rounded-full bg-blue-50 px-2.5 py-0.5 font-medium text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
                   {parsedPreview.metadata.subject}
@@ -936,7 +1098,7 @@ export function MarkdownEditor({
                   </span>
                 )}
               </div>
-              <h1 className="text-2xl font-bold tracking-tight">
+              <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
                 {parsedPreview.metadata.title}
               </h1>
               {parsedPreview.metadata.tags.length > 0 && (

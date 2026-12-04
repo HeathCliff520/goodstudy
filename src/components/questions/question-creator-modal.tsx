@@ -23,6 +23,7 @@ export function QuestionCreatorModal({
   const createQuestion = useCreateQuestion();
   const [rawMd, setRawMd] = useState(initialRawMd ?? QUESTION_MD_TEMPLATES.choice);
   const [errorMsg, setErrorMsg] = useState("");
+  const [mobileTab, setMobileTab] = useState<"edit" | "preview">("edit");
 
   const preview = useMemo(() => {
     try {
@@ -46,11 +47,11 @@ export function QuestionCreatorModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
-      <div className="flex h-[88vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-950">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-3 dark:border-slate-800">
-          <div className="flex items-center gap-3">
-            <h2 className="text-sm font-semibold">录入纯文本题目（Markdown + YAML Frontmatter）</h2>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-0 backdrop-blur-xs sm:p-4">
+      <div className="flex h-dvh w-full max-w-6xl flex-col overflow-hidden rounded-none border-0 bg-white shadow-2xl dark:bg-slate-950 sm:h-[88dvh] sm:rounded-2xl sm:border sm:border-slate-200 sm:dark:border-slate-800">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-3.5 py-3 dark:border-slate-800 sm:px-5">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            <h2 className="text-sm font-semibold">录入纯文本题目</h2>
             <button
               type="button"
               onClick={() => setRawMd(QUESTION_MD_TEMPLATES.choice)}
@@ -84,10 +85,39 @@ export function QuestionCreatorModal({
             </button>
             <button
               type="button"
+              aria-label="关闭弹窗"
               onClick={onClose}
               className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-900"
             >
               <X className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile/Tablet Tab Switcher */}
+        <div className="flex border-b border-slate-200 bg-slate-50/70 px-3.5 py-2 text-xs dark:border-slate-800 dark:bg-slate-900/40 lg:hidden">
+          <div className="inline-flex w-full rounded-lg border border-slate-200 bg-white p-0.5 dark:border-slate-700 dark:bg-slate-950">
+            <button
+              type="button"
+              onClick={() => setMobileTab("edit")}
+              className={`flex-1 rounded-md py-1.5 font-medium transition ${
+                mobileTab === "edit"
+                  ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"
+                  : "text-slate-600 dark:text-slate-400"
+              }`}
+            >
+              Markdown 源码
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileTab("preview")}
+              className={`flex-1 rounded-md py-1.5 font-medium transition ${
+                mobileTab === "preview"
+                  ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"
+                  : "text-slate-600 dark:text-slate-400"
+              }`}
+            >
+              实时预览
             </button>
           </div>
         </div>
@@ -97,10 +127,16 @@ export function QuestionCreatorModal({
             value={rawMd}
             onChange={(e) => setRawMd(e.target.value)}
             spellCheck={false}
-            className="min-h-0 resize-none bg-transparent p-4 font-mono text-xs leading-relaxed outline-none"
+            className={`${
+              mobileTab === "edit" ? "block" : "hidden"
+            } min-h-0 flex-1 resize-none bg-transparent p-3.5 font-mono text-sm leading-relaxed outline-none sm:p-4 sm:text-xs lg:block`}
           />
 
-          <div className="min-h-0 overflow-y-auto p-5">
+          <div
+            className={`${
+              mobileTab === "preview" ? "block" : "hidden"
+            } min-h-0 overflow-y-auto p-4 sm:p-5 lg:block`}
+          >
             {preview ? (
               <div className="space-y-4">
                 <div className="flex flex-wrap gap-2 text-xs">

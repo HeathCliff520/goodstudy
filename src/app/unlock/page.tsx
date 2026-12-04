@@ -30,13 +30,13 @@ export default function UnlockPage() {
   }
 
   return (
-    <main className="flex min-h-[calc(100vh-3.5rem)] items-center justify-center px-4">
+    <main className="flex min-h-dvh items-center justify-center px-4 py-8">
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-sm space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-950"
+        className="w-full max-w-sm space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-950 sm:p-6"
       >
         <div className="flex items-center gap-2 text-base font-bold">
-          <Lock className="h-5 w-5 text-blue-600" />
+          <Lock className="h-5 w-5 shrink-0 text-blue-600" />
           <span>解锁 GoodStudy 个人知识库</span>
         </div>
         <p className="text-xs text-slate-500">
@@ -49,7 +49,7 @@ export default function UnlockPage() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           placeholder="输入访问密码..."
-          className="w-full rounded-lg border border-slate-200 bg-transparent px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-slate-700"
+          className="w-full rounded-lg border border-slate-200 bg-transparent px-3 py-2 text-base outline-none focus:border-blue-500 dark:border-slate-700 sm:text-sm"
         />
 
         {error && <p className="text-xs text-rose-600">{error}</p>}
@@ -57,7 +57,7 @@ export default function UnlockPage() {
         <button
           type="submit"
           disabled={submitting}
-          className="w-full rounded-lg bg-blue-600 py-2 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-60"
+          className="w-full rounded-lg bg-blue-600 py-2.5 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-60 sm:py-2"
         >
           {submitting ? "验证中..." : "解锁进入"}
         </button>

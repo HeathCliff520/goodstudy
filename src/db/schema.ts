@@ -81,6 +81,7 @@ export const questions = pgTable(
     difficulty: text("difficulty").notNull().default("medium"),
     tags: text("tags").array().notNull().default([]),
     relatedArticleSlugs: text("related_article_slugs").array().notNull().default([]),
+    relatedPoint: text("related_point").notNull().default(""),
     contentHash: text("content_hash").notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },
