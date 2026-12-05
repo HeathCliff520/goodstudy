@@ -1,5 +1,16 @@
 import { QuestionsWorkspace } from "@/components/questions/questions-workspace";
 
-export default function MistakeQuestionsPage() {
-  return <QuestionsWorkspace initialMode="mistakes" />;
+export default async function MistakeQuestionsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ id?: string }>;
+}) {
+  const sp = await searchParams;
+  const qId = sp.id ? Number(sp.id) : null;
+  return (
+    <QuestionsWorkspace
+      initialMode="mistakes"
+      initialQuestionId={qId && Number.isInteger(qId) ? qId : null}
+    />
+  );
 }

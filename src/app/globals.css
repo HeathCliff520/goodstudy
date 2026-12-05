@@ -35,7 +35,7 @@ body {
   line-height: 1.75;
   font-size: 0.9375rem;
   word-break: break-word;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   max-width: 100%;
 }
 
@@ -46,9 +46,43 @@ body {
 }
 
 .markdown-body img,
-.markdown-body svg {
+.markdown-body .mermaid svg,
+.markdown-body > svg {
   max-width: 100%;
   height: auto;
+}
+
+/* Protect KaTeX stretchy SVGs (\sqrt, \left(...\right), matrices, arrows) and typography */
+.katex {
+  word-break: normal;
+  overflow-wrap: normal;
+  font-size: 1.04em;
+  line-height: 1.35;
+  text-rendering: auto;
+}
+
+.katex svg {
+  max-width: none !important;
+  height: inherit !important;
+}
+
+.katex-display {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  margin: 0.85rem 0;
+  padding: 0.45rem 0.25rem;
+  -webkit-overflow-scrolling: touch;
+}
+
+.katex-display > .katex {
+  display: inline-block;
+  white-space: nowrap;
+  font-size: 1.07em;
+}
+
+.inline-math-text .katex {
+  font-size: 0.98em;
 }
 
 .markdown-body h1 {
@@ -152,7 +186,7 @@ body {
   max-width: 100%;
   overflow-x: auto;
   overflow-y: hidden;
-  padding: 0.4rem 0;
+  padding: 0.45rem 0.25rem;
   -webkit-overflow-scrolling: touch;
 }
 

@@ -18,24 +18,53 @@ export function slugifyTitle(title: string, fallbackPrefix = "item"): string {
 }
 
 /**
- * Extracts a concise plain-text summary from Markdown content for list cards.
+ * Extracts a concise summary from Markdown content for list cards while preserving
+ * compact inline $...$ formulas so STEM previews render real math instead of placeholders.
  */
 export function extractMarkdownSummary(markdownBody: string, maxLength = 150): string {
-  const plain = markdownBody
+  const compact = markdownBody
     .replace(/```[\s\S]*?```/g, " [代码/图表] ")
-    .replace(/\$\$[\s\S]*?\$\$/g, " [公式] ")
-    .replace(/\$[^$\n]+\$/g, " [公式] ")
     .replace(/<!--[\s\S]*?-->/g, " ")
+    .replace(/\\\[([\s\S]*?)\\\]/g, (_m, expr: string) => ` $${expr.replace(/\s+/g, " ").trim()}$ `)
+    .replace(/\\\(([\s\S]*?)\\\)/g, (_m, expr: string) => `$${expr.replace(/\s+/g, " ").trim()}$`)
+    .replace(/\$\$([\s\S]*?)\$\$/g, (_m, expr: string) => ` $${expr.replace(/\s+/g, " ").trim()}$ `)
     .replace(/^#{1,6}\s+/gm, "")
-    .replace(/[*_~`>#]/g, " ")
     .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    // Strip markdown emphasis/quote markers ONLY outside $...$ spans
+    .split(/(\$(?:\\.|[^$\n\\])+\$)/g)
+    .map((part, idx) =>
+      idx % 2 === 1 ? part : part.replace(/[*_~`>#]/g, " "),
+    )
+    .join("")
     .replace(/\s+/g, " ")
     .trim();
 
-  if (plain.length <= maxLength) {
-    return plain;
+  if (compact.length <= maxLength) {
+    return compact;
   }
-  return `${plain.slice(0, maxLength)}...`;
+
+  // Never slice in the middle of an inline $...$ formula
+  const tokens = compact.split(/(\$(?:\\.|[^$\n\\])+\$)/g);
+  let out = "";
+  for (const token of tokens) {
+    if (!token) continue;
+    const isMath = token.startsWith("$") && token.endsWith("$") && token.length >= 2;
+    if (out.length + token.length <= maxLength) {
+      out += token;
+    } else if (isMath) {
+      // Include short math token if it fits closely, otherwise stop cleanly before it
+      if (out.length === 0 || out.length + token.length <= maxLength + 24) {
+        out += token;
+      }
+      break;
+    } else {
+      const remain = Math.max(0, maxLength - out.length);
+      out += token.slice(0, remain);
+      break;
+    }
+  }
+
+  return `${out.trim()}...`;
 }
 
 export function extractBodyForStorage(rawOrBody: string): {

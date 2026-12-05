@@ -1,12 +1,14 @@
 import { and, desc, eq, gt, lte, or, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { getDb } from "@/db";
+import { ensureQuestionSchemaExtensions } from "@/db/ensure-schema";
 import { articles, courses, questions, studyRecords } from "@/db/schema";
 import { extractMarkdownSummary } from "@/lib/content-helpers";
 import { MISTAKE_REASONS } from "@/lib/questions";
 
 export async function GET() {
   try {
+    await ensureQuestionSchemaExtensions();
     const db = getDb();
     const now = new Date();
 
@@ -47,6 +49,7 @@ export async function GET() {
           and(
             eq(studyRecords.targetType, "question"),
             or(gt(studyRecords.wrongCount, 0), eq(studyRecords.isCorrect, false)),
+            eq(studyRecords.resolvedMistake, false),
           ),
         ),
       db

@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/db";
+import { ensureQuestionSchemaExtensions } from "@/db/ensure-schema";
 import { questions, studyRecords } from "@/db/schema";
 import { computeNextReview, gradeObjectiveAnswer, isObjectiveQuestion } from "@/lib/questions";
 
@@ -10,6 +11,7 @@ type RouteContext = {
 
 export async function POST(request: NextRequest, context: RouteContext) {
   try {
+    await ensureQuestionSchemaExtensions();
     const { id } = await context.params;
     const questionId = Number(id);
     if (!Number.isInteger(questionId) || questionId <= 0) {
@@ -25,6 +27,8 @@ export async function POST(request: NextRequest, context: RouteContext) {
       notesMd?: string;
       bookmarkOnly?: boolean;
       metaOnly?: boolean;
+      resolveMistake?: boolean;
+      overrideJudgment?: boolean;
     };
 
     const db = getDb();
@@ -70,6 +74,27 @@ export async function POST(request: NextRequest, context: RouteContext) {
       return NextResponse.json({ studyRecord: saved });
     }
 
+    if (typeof body.resolveMistake === "boolean") {
+      const [saved] = await db
+        .insert(studyRecords)
+        .values({
+          targetType: "question",
+          targetId: questionId,
+          resolvedMistake: body.resolveMistake,
+          isCorrect: body.resolveMistake ? true : existing?.isCorrect ?? null,
+        })
+        .onConflictDoUpdate({
+          target: [studyRecords.targetType, studyRecords.targetId],
+          set: {
+            resolvedMistake: body.resolveMistake,
+            ...(body.resolveMistake ? { isCorrect: true, mistakeReason: null } : {}),
+          },
+        })
+        .returning();
+
+      return NextResponse.json({ studyRecord: saved });
+    }
+
     if (body.metaOnly) {
       const [saved] = await db
         .insert(studyRecords)
@@ -107,6 +132,17 @@ export async function POST(request: NextRequest, context: RouteContext) {
     const prevWrong = existing?.wrongCount ?? 0;
     const { nextStage, nextReviewAt } = computeNextReview(prevStage, outcomeCorrect, now);
 
+    // If overriding a mistaken fill-blank judgment to true, roll back the accidental +1 wrongCount
+    const nextWrongCount = body.overrideJudgment && outcomeCorrect
+      ? Math.max(0, prevWrong - 1)
+      : outcomeCorrect
+        ? prevWrong
+        : prevWrong + 1;
+
+    const nextResolvedMistake = outcomeCorrect
+      ? existing?.resolvedMistake ?? false
+      : false;
+
     const [saved] = await db
       .insert(studyRecords)
       .values({
@@ -119,7 +155,8 @@ export async function POST(request: NextRequest, context: RouteContext) {
           typeof body.isBookmarked === "boolean"
             ? body.isBookmarked
             : existing?.isBookmarked ?? false,
-        wrongCount: outcomeCorrect ? prevWrong : prevWrong + 1,
+        wrongCount: nextWrongCount,
+        resolvedMistake: nextResolvedMistake,
         reviewStage: nextStage,
         lastAttemptAt: now,
         nextReviewAt,
@@ -137,7 +174,8 @@ export async function POST(request: NextRequest, context: RouteContext) {
             typeof body.isBookmarked === "boolean"
               ? body.isBookmarked
               : existing?.isBookmarked ?? false,
-          wrongCount: outcomeCorrect ? prevWrong : prevWrong + 1,
+          wrongCount: nextWrongCount,
+          resolvedMistake: nextResolvedMistake,
           reviewStage: nextStage,
           lastAttemptAt: now,
           nextReviewAt,

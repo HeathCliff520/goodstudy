@@ -129,11 +129,86 @@ export function serializeMarkdownDocument(metadata: DocumentMetadata, body: stri
   return matter.stringify(body.replace(/^\r?\n/, ""), cleanMeta);
 }
 
+const BARE_MATH_ENV_RE =
+  /\\begin\{(aligned|align\*?|equation\*?|gather\*?|cases|dcases|bmatrix|pmatrix|vmatrix|Vmatrix|matrix|array|split)\}([\s\S]*?)\\end\{\1\}/g;
+
+function normalizeNonCodeMathSegment(segment: string): string {
+  // 1. Convert \[...\] (preserving optional leading blockquote `> ` prefix)
+  let out = segment.replace(
+    /^([ \t]*(?:>[ \t]*)*)\\\[([\s\S]*?)\\\]/gm,
+    (_m, quotePrefix: string, expr: string) => {
+      const innerLines = expr.trim().split(/\r?\n/);
+      if (quotePrefix.trim()) {
+        return [
+          `${quotePrefix}$$`,
+          ...innerLines.map((l) => `${quotePrefix}${l}`),
+          `${quotePrefix}$$`,
+        ].join("\n");
+      }
+      return `\n$$\n${expr.trim()}\n$$\n`;
+    },
+  );
+  out = out.replace(
+    /\\\[([\s\S]*?)\\\]/g,
+    (_match, expr: string) => `\n$$\n${expr.trim()}\n$$\n`,
+  );
+
+  // 2. Convert \(...\) including multiline expressions
+  out = out.replace(/\\\(([\s\S]*?)\\\)/g, (_match, expr: string) => `$${expr.trim()}$`);
+
+  // 3. Protect already-delimited $$...$$ and $...$ spans while wrapping bare \begin{...}...\end{...}
+  const mathTokenRe = /(\$\$[\s\S]*?\$\$|\$(?:\\.|[^$\n\\])+\$)/g;
+  const parts = out.split(mathTokenRe);
+  out = parts
+    .map((part, idx) => {
+      if (idx % 2 === 1) {
+        // Normalize inline $$...$$ embedded inside a sentence
+        if (part.startsWith("$$") && part.endsWith("$$")) {
+          const inner = part.slice(2, -2).trim();
+          const isMultilineOrEnv =
+            inner.includes("\n") || /\\begin\{|\\\\/.test(inner);
+          if (!isMultilineOrEnv) {
+            // Check if this $$...$$ is sitting inline with text on the same line
+            const prevChar = parts[idx - 1]?.slice(-1) ?? "";
+            const nextChar = parts[idx + 1]?.[0] ?? "";
+            const inlineWithText =
+              (prevChar && prevChar !== "\n" && prevChar !== ">" && !/^\s$/.test(prevChar)) ||
+              (nextChar && nextChar !== "\n" && !/^\s$/.test(nextChar));
+            // Also check same line non-whitespace in prev/next segments
+            const prevLineText = (parts[idx - 1] ?? "").split(/\r?\n/).pop()?.trim() ?? "";
+            const nextLineText = (parts[idx + 1] ?? "").split(/\r?\n/)[0]?.trim() ?? "";
+            if (inlineWithText || (prevLineText && !/^>+$/.test(prevLineText)) || nextLineText) {
+              return `$\\displaystyle ${inner}$`;
+            }
+          }
+          if (isMultilineOrEnv) {
+            const prevLineText = (parts[idx - 1] ?? "").split(/\r?\n/).pop()?.trim() ?? "";
+            const nextLineText = (parts[idx + 1] ?? "").split(/\r?\n/)[0]?.trim() ?? "";
+            if ((prevLineText && !/^>+$/.test(prevLineText)) || nextLineText) {
+              return `\n$$\n${inner}\n$$\n`;
+            }
+          }
+        }
+        return part;
+      }
+
+      // Outside math delimiters: wrap bare \begin{env}...\end{env} in $$...$$
+      return part.replace(
+        BARE_MATH_ENV_RE,
+        (fullMatch) => `\n$$\n${fullMatch.trim()}\n$$\n`,
+      );
+    })
+    .join("");
+
+  return out;
+}
+
 /**
- * Normalizes \(...\) and \[...\] math delimiters outside fenced/inline code
- * into $...$ and $$...$$ so remark-math renders pasted LaTeX/AI output cleanly.
+ * Normalizes \(...\), \[...\], bare LaTeX environments, and inline $$...$$
+ * outside fenced/inline code so remark-math + KaTeX renders all STEM formulas cleanly.
  */
 export function normalizeMathDelimiters(markdown: string): string {
+  if (!markdown) return "";
   // Split by fenced code blocks (``` or ~~~) or inline backtick code spans
   const segments = markdown.split(/(```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`\n]+`)/g);
 
@@ -143,9 +218,7 @@ export function normalizeMathDelimiters(markdown: string): string {
       if (index % 2 === 1) {
         return segment;
       }
-      return segment
-        .replace(/\\\[([\s\S]*?)\\\]/g, (_match, expr: string) => `\n$$\n${expr.trim()}\n$$\n`)
-        .replace(/\\\((.+?)\\\)/g, (_match, expr: string) => `$${expr.trim()}$`);
+      return normalizeNonCodeMathSegment(segment);
     })
     .join("");
 }

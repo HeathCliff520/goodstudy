@@ -24,8 +24,25 @@ export const MISTAKE_REASONS = [
 
 export type MistakeReason = (typeof MISTAKE_REASONS)[number]["value"];
 
+export const DERIVATION_TYPES = [
+  { value: "variant", label: "同核变式", desc: "考点与方法一致，变换条件、数值或设问角度" },
+  { value: "harder", label: "压轴进阶", desc: "增加隐含条件、跨考点综合或提高推导深度" },
+  { value: "prerequisite", label: "前置铺垫", desc: "拆解前置概念、基础定理或子结论巩固" },
+  { value: "reverse", label: "逆向/反例", desc: "从结论反推条件、构造反例陷阱或易混辨析" },
+  { value: "multi_step", label: "关联综合", desc: "串联相近章节考点形成多小问或综合延伸" },
+  { value: "manual", label: "手动衍生", desc: "人工关联或改编的拓展题目" },
+] as const;
+
+export type DerivationType = (typeof DERIVATION_TYPES)[number]["value"];
+
+export function getDerivationTypeLabel(type: string): string {
+  return DERIVATION_TYPES.find((d) => d.value === type)?.label ?? type;
+}
+
 export interface ParsedQuestionInput {
   slug?: string;
+  parentQuestionId?: number | null;
+  derivationType?: string;
   questionType: QuestionType;
   subject: string;
   source: string;
@@ -157,8 +174,20 @@ export function parseQuestionMarkdown(raw: string): ParsedQuestionInput {
         .filter((item): item is RubricStep => Boolean(item && item.step))
     : null;
 
+  const rawParentId = Number(data.parent_id ?? data.parentQuestionId);
+  const parentQuestionId =
+    Number.isInteger(rawParentId) && rawParentId > 0 ? rawParentId : null;
+  const derivationType =
+    typeof data.derivation_type === "string"
+      ? data.derivation_type.trim()
+      : typeof data.derivationType === "string"
+        ? data.derivationType.trim()
+        : "";
+
   return {
     slug: typeof data.id === "string" && data.id.trim() ? data.id.trim() : undefined,
+    parentQuestionId,
+    derivationType,
     questionType,
     subject: typeof data.subject === "string" && data.subject.trim() ? data.subject.trim() : "高等数学",
     source: typeof data.source === "string" ? data.source.trim() : "",
@@ -174,6 +203,122 @@ export function parseQuestionMarkdown(raw: string): ParsedQuestionInput {
     solutionsMd: sections.solutionsMd,
     pitfallsMd: sections.pitfallsMd,
   };
+}
+
+/**
+ * Serializes structured question data into canonical YAML Frontmatter + Markdown body.
+ */
+export function buildQuestionMarkdown(params: {
+  slug?: string;
+  parentQuestionId?: number | null;
+  derivationType?: string;
+  questionType: QuestionType | string;
+  subject: string;
+  source?: string;
+  year?: number | null;
+  difficulty: "easy" | "medium" | "hard" | string;
+  tags: string[];
+  relatedArticleSlugs?: string[];
+  relatedPoint?: string;
+  optionsJson?: QuestionOption[] | null;
+  answerJson?: unknown;
+  rubricJson?: RubricStep[] | null;
+  stemMd: string;
+  solutionsMd?: string;
+  pitfallsMd?: string;
+}): string {
+  const meta: Record<string, unknown> = {
+    type: params.questionType,
+    subject: params.subject || "高等数学",
+    difficulty: params.difficulty || "medium",
+    tags: params.tags ?? [],
+  };
+
+  if (params.slug) meta.id = params.slug;
+  if (params.parentQuestionId) meta.parent_id = params.parentQuestionId;
+  if (params.derivationType) meta.derivation_type = params.derivationType;
+  if (params.source?.trim()) meta.source = params.source.trim();
+  if (typeof params.year === "number" && Number.isFinite(params.year)) meta.year = params.year;
+  if (params.relatedArticleSlugs && params.relatedArticleSlugs.length > 0) {
+    meta.related_notes = params.relatedArticleSlugs;
+  }
+  if (params.relatedPoint?.trim()) {
+    meta.related_point = params.relatedPoint.trim();
+  }
+  if (params.optionsJson && params.optionsJson.length > 0) {
+    meta.options = params.optionsJson;
+  }
+  if (params.answerJson !== null && params.answerJson !== undefined && params.answerJson !== "") {
+    meta.answer = params.answerJson;
+  }
+  if (params.rubricJson && params.rubricJson.length > 0) {
+    meta.rubric = params.rubricJson;
+  }
+
+  const bodyParts = [(params.stemMd || "").trim()];
+  if (params.solutionsMd?.trim()) {
+    const sol = params.solutionsMd.trim();
+    if (/<!--\s*(?:solution|explanation)/i.test(sol)) {
+      bodyParts.push(sol);
+    } else {
+      const headingMatch = /^###\s+([^\r\n]+)(?:\r?\n|$)/.exec(sol);
+      if (headingMatch) {
+        const headingTitle = headingMatch[1].trim();
+        const restSol = sol.slice(headingMatch[0].length).trim();
+        const marker =
+          headingTitle === "参考解析"
+            ? "<!-- solution -->"
+            : `<!-- solution: ${headingTitle} -->`;
+        bodyParts.push(restSol ? `${marker}\n\n${restSol}` : marker);
+      } else {
+        bodyParts.push(`<!-- solution: 参考解析 -->\n\n${sol}`);
+      }
+    }
+  }
+  if (params.pitfallsMd?.trim()) {
+    bodyParts.push(`<!-- pitfalls -->\n\n${params.pitfallsMd.trim()}`);
+  }
+
+  return matter.stringify(bodyParts.filter(Boolean).join("\n\n"), meta).trim();
+}
+
+export function hasUnbalancedMath(text: string): boolean {
+  const withoutCode = text.replace(/```[\s\S]*?```/g, "").replace(/`[^`]*`/g, "");
+  const withoutBlocks = withoutCode.replace(/\$\$[\s\S]*?\$\$/g, "");
+  if (withoutBlocks.includes("$$")) return true;
+  const singles = withoutBlocks.match(/(?<!\\)\$/g);
+  return Boolean(singles && singles.length % 2 !== 0);
+}
+
+/**
+ * Splits bulk Markdown / multi-frontmatter text into individual question chunks.
+ */
+export function splitBulkMarkdownChunks(raw: string): string[] {
+  const trimmed = raw.trim();
+  if (!trimmed) return [];
+
+  // 1. Explicit delimiter: === or ---next--- or ---question---
+  if (/^\s*(?:={3,}|---(?:next|question)---)\s*$/m.test(trimmed)) {
+    return trimmed
+      .split(/^\s*(?:={3,}|---(?:next|question)---)\s*$/m)
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }
+
+  // 2. Multiple YAML frontmatter blocks (each starting with --- on its own line followed by key: value)
+  const fmStarts = [...trimmed.matchAll(/(?:^|\n)(---\r?\n[a-zA-Z0-9_]+\s*:)/g)];
+  if (fmStarts.length > 1) {
+    const chunks: string[] = [];
+    for (let i = 0; i < fmStarts.length; i++) {
+      const startIdx = fmStarts[i].index! + (fmStarts[i][0].startsWith("\n") ? 1 : 0);
+      const endIdx = i + 1 < fmStarts.length ? fmStarts[i + 1].index! : trimmed.length;
+      const chunk = trimmed.slice(startIdx, endIdx).trim();
+      if (chunk) chunks.push(chunk);
+    }
+    return chunks;
+  }
+
+  return [trimmed];
 }
 
 /**

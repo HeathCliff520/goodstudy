@@ -22,6 +22,7 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { InlineMathText } from "@/components/markdown/inline-math-text";
 import {
   type CourseItem,
   useCourses,
@@ -946,7 +947,7 @@ export function CoursesWorkspace({
 
                         {article.summary && (
                           <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-                            {article.summary}
+                            <InlineMathText text={article.summary} />
                           </p>
                         )}
 

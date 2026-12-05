@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { InlineMathText } from "@/components/markdown/inline-math-text";
 import { MarkdownRenderer } from "@/components/markdown/markdown-renderer";
 import {
   type ArticleRelatedQuestion,
@@ -714,7 +715,7 @@ export function NoteReader({ articleId }: { articleId: number }) {
                                 </span>
                               </div>
                               <p className="line-clamp-2 leading-relaxed text-slate-600 dark:text-slate-300">
-                                {q.stemPreview}
+                                <InlineMathText text={q.stemPreview} />
                               </p>
                             </Link>
                           ))}
@@ -803,7 +804,7 @@ export function NoteReader({ articleId }: { articleId: number }) {
                       </span>
                     </div>
                     <p className="line-clamp-2 leading-relaxed text-slate-600 dark:text-slate-300">
-                      {q.stemPreview}
+                      <InlineMathText text={q.stemPreview} />
                     </p>
                   </Link>
                 ))}

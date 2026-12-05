@@ -51,6 +51,8 @@ export async function GET() {
       const subject = safeFileSegment(q.subject || "未分类");
       const meta: Record<string, unknown> = {
         id: q.slug,
+        parent_id: q.parentQuestionId ?? undefined,
+        derivation_type: q.derivationType || undefined,
         type: q.questionType,
         subject: q.subject,
         source: q.source || undefined,

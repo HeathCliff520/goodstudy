@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { InlineMathText } from "@/components/markdown/inline-math-text";
 import { useSeedStarterData } from "@/hooks/use-knowledge-base";
 import { getQuestionTypeLabel } from "@/lib/questions";
 import { useUiStore } from "@/stores/ui-store";
@@ -544,7 +545,7 @@ export function DashboardHome() {
                       )}
                     </div>
                     <p className="line-clamp-1 text-slate-600 dark:text-slate-300">
-                      {q.stemPreview}
+                      <InlineMathText text={q.stemPreview} />
                     </p>
                   </Link>
                 ))}
